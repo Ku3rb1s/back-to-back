@@ -220,7 +220,7 @@ const fx = (eff, pid) => {
 // ---------- Spiel starten ----------
 async function loadCards() {
   if (CARDS) return CARDS;
-  const r = await fetch('data/cards.json?v=2'); CARDS = (await r.json()).cards; return CARDS;
+  const r = await fetch('data/cards.json?v=3'); CARDS = (await r.json()).cards; return CARDS;
 }
 async function startMatch() {
   Sfx.unlock(); Music.unlock();
