@@ -4,6 +4,8 @@
   name: "Français",
   flag: "🇫🇷",
   dict: {
+    "Zieh 2": "Pioche 2",
+    "Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&B (auch Soul und Funk).": "Genres : Pop, Rock, Hip-Hop, Dance (avec disco et électro) et R&B (avec soul et funk).",
     "{n} Karten übrig": "{n} cartes restantes",
     "{n} Karten ziehen": "Piocher {n} cartes",
     "{n}er": "années {n}",

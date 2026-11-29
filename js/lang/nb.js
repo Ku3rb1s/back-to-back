@@ -4,6 +4,8 @@
   name: "Norsk",
   flag: "🇳🇴",
   dict: {
+    "Zieh 2": "Trekk 2",
+    "Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&B (auch Soul und Funk).": "Sjangre: Pop, Rock, Hip-Hop, Dance (også disco og electro) og R&B (også soul og funk).",
     "{n} Karten übrig": "{n} kort igjen",
     "{n} Karten ziehen": "Trekk {n} kort",
     "{n}er": "{n}-tallet",

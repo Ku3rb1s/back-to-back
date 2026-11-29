@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -18,7 +18,7 @@ const opt = { level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: 
 const ME = 0;
 const BOTS = [['DJ Vinyl', '🎧'], ['Kassettenkind', '📼'], ['Bassline', '🎸']];
 const GENRE = { pop: 'Pop', rock: 'Rock', hiphop: 'Hip-Hop', dance: 'Dance', rnb: 'R&B' };
-const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', '+2'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
+const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', 'Zieh 2'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
 const DECS = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 const decName = d => tx('{n}er', { n: d < 2000 ? String(d).slice(2) : d });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -97,18 +97,28 @@ const Music = (() => {
 
 // ---------- Karten ----------
 const isHidden = c => G && G.level !== 'easy' && c.k === 'song' && !G.seen[ME]?.[c.id];
+// Symbole der Aktionskarten (Linien wie die übrigen Symbole der Jukebox)
+const ICON = {
+  rewind: '<path d="M11.5 6 4.5 12l7 6zM20 6l-7 6 7 6z" fill="#fff"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.2"/>',
+  feature: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  remix: '<path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.8" y="13" width="4.4" height="3.2" rx="1" fill="#fff"/><rect x="9.8" y="6.5" width="4.4" height="3.2" rx="1" fill="#fff"/><rect x="15.8" y="10.5" width="4.4" height="3.2" rx="1" fill="#fff"/>',
+  mixtape: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6.5 18.5l1.4-3h8.2l1.4 3"/>',
+};
 function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
-  if (back) return `<div class="card back ${cls}"></div>`;
+  if (back) return `<div class="card back ${cls}"><div class="bk"><i></i></div></div>`;
   if (c.k === 'act') {
-    const [sym, name] = ACT[c.type], wild = !c.dec;
-    return `<div class="card act ${wild ? 'wild' : ''} ${cls}" data-id="${c.id}" style="${wild ? '' : `--dc:var(--d${c.dec})`}">
-      <div class="sym">${sym}</div>${sym === name ? '' : `<div class="an">${esc(tx(name))}</div>`}
-      <div class="band">${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</div></div>`;
+    const name = ACT[c.type][1], wild = !c.dec;
+    const sym = c.type === 'plus2' ? '<span class="plus">+2</span>' : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`;
+    return `<div class="card act ${wild ? 'wild' : ''} ${cls}" data-id="${c.id}" style="${wild ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(tx(name))}">
+      <div class="ix">${c.type === 'plus2' ? '+2' : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`}</div>
+      <div class="sym">${sym}</div><div class="an">${esc(tx(name))}</div>
+      <div class="band"><b>${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</b></div></div>`;
   }
   return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}">
-    <div class="cv"><img src="${coverUrl(c.c)}" alt="" loading="lazy" draggable="false" onerror="this.remove()"></div>
+    <div class="cv"><img src="${coverUrl(c.c)}" alt="" draggable="false" onerror="this.remove()"></div>
     <div class="ti">${esc(c.t)}</div><div class="ar">${esc(c.a)}</div>
-    ${hidden ? '<div class="band hid">? ? ?</div>' : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
+    ${hidden ? '<div class="band hid"><b>? ? ? ?</b><span>?</span></div>' : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
 }
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -166,7 +176,7 @@ function renderTarget() {
 function layoutHand() {
   const cards = [...$('#hand').children], n = cards.length; if (!n) return;
   const W = $('#hand').clientWidth, cw = cards[0].offsetWidth;
-  const sp = n > 1 ? Math.min(cw * .7, (W - cw * 1.8) / (n - 1)) : 0, step = Math.min(4, 28 / n), mid = (n - 1) / 2;
+  const sp = n > 1 ? Math.min(cw * .7, (W - cw * 1.4) / (n - 1)) : 0, step = Math.min(4, 28 / n), mid = (n - 1) / 2;
   cards.forEach((c, i) => {
     const k = i - mid, up = +c.dataset.id === sel ? -28 : 0;
     c.style.transform = `translate(${k * sp}px,${Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n) + up}px) rotate(${k * step}deg)`;
@@ -210,7 +220,7 @@ const fx = (eff, pid) => {
 // ---------- Spiel starten ----------
 async function loadCards() {
   if (CARDS) return CARDS;
-  const r = await fetch('data/cards.json?v=1'); CARDS = (await r.json()).cards; return CARDS;
+  const r = await fetch('data/cards.json?v=2'); CARDS = (await r.json()).cards; return CARDS;
 }
 async function startMatch() {
   Sfx.unlock(); Music.unlock();
@@ -241,7 +251,15 @@ function goHome() {
   document.body.classList.remove('playing'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#btnQuit').classList.add('hidden'); $('#btnRules').classList.remove('hidden');
   renderHome();
 }
+/** Startseite: drei echte Karten als Fächer (Remix, ein großer Hit, +2) */
+function renderHeroCards() {
+  if (!CARDS || $('.hero-cards .card')) return;
+  const hit = CARDS.find(c => /bohemian rhapsody/i.test(c.t)) || CARDS[0];
+  $('.hero-cards').innerHTML = [cardHTML({ k: 'act', type: 'remix', dec: null, id: 0 }), cardHTML({ ...hit, k: 'song', dec: Encore.decOf(hit.y), id: 0 }),
+    cardHTML({ k: 'act', type: 'plus2', dec: 1980, id: 0 })].join('');
+}
 function renderHome() {
+  renderHeroCards();
   document.querySelectorAll('#segLevel button').forEach(b => b.classList.toggle('on', b.dataset.level === opt.level));
   document.querySelectorAll('#segOpps button').forEach(b => b.classList.toggle('on', +b.dataset.opps === opt.opps));
   updMusicBtn();
@@ -330,7 +348,7 @@ function land(c) {
   else land.t = setTimeout(() => p.classList.remove('spin'), 1500);
 }
 const slotRect = () => { const s = $('#slot .card') || $('#slot'); return s.getBoundingClientRect(); };
-const handRect = () => { const h = $('#hand').getBoundingClientRect(), cw = $('#hand .card')?.offsetWidth || 90; return new DOMRect(h.left + h.width / 2 - cw / 2, h.bottom - cw * 1.42, cw, cw * 1.42); };
+const handRect = () => { const h = $('#hand').getBoundingClientRect(), cw = $('#hand .card')?.offsetWidth || 90; return new DOMRect(h.left + h.width / 2 - cw / 2, h.bottom - cw * 1.5, cw, cw * 1.5); };
 const deckRect = () => $('#deck').getBoundingClientRect();
 const chipRect = pid => { const c = $(`.opp[data-pid="${pid}"] .av`); const r = c.getBoundingClientRect(); return new DOMRect(r.left, r.top, r.width * .8, r.width * 1.1); };
 
@@ -517,4 +535,4 @@ addEventListener('resize', () => { if (G) layoutHand(); });
 
 translatePage();
 renderHome();
-loadCards().catch(() => {});
+loadCards().then(renderHeroCards).catch(() => {});

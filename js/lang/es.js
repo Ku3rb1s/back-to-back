@@ -4,6 +4,8 @@
   name: "Español",
   flag: "🇪🇸",
   dict: {
+    "Zieh 2": "Roba 2",
+    "Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&B (auch Soul und Funk).": "Géneros: Pop, Rock, Hip-Hop, Dance (también disco y electro) y R&B (también soul y funk).",
     "{n} Karten übrig": "{n} cartas restantes",
     "{n} Karten ziehen": "Robar {n} cartas",
     "{n}er": "años {n}",

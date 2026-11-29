@@ -4,6 +4,8 @@
   name: "English",
   flag: "🇬🇧",
   dict: {
+    "Zieh 2": "Draw 2",
+    "Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&B (auch Soul und Funk).": "Genres: Pop, Rock, Hip-Hop, Dance (incl. disco and electro) and R&B (incl. soul and funk).",
     "{n} Karten übrig": "{n} cards left",
     "{n} Karten ziehen": "Draw {n} cards",
     "{n}er": "{n}s",
