@@ -34,23 +34,7 @@ main{max-width:760px}
 /* ---------- Tisch ---------- */
 body.playing main{padding-bottom:0}
 #table{display:flex;flex-direction:column;gap:4px;min-height:calc(100dvh - 106px - var(--sab));padding-bottom:calc(8px + var(--sab))}
-.opps{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:2px}
-@media (max-width:480px){.opps.n3{flex-wrap:nowrap;gap:5px}.opps.n3 .opp{flex-direction:column;gap:3px;padding:7px 8px 6px;border-radius:18px;text-align:center;flex:0 1 104px;min-width:0}
-  .opps.n3 .opp>div:last-of-type{min-width:0;width:100%}.opps.n3 .opp .av{width:30px;height:30px;font-size:1.1rem}.opps.n3 .opp .nm{font-size:.76rem;max-width:none}.opps.n3 .opp .cnt{justify-content:center}
-  .opps:not(.n3) .opp{padding:4px 10px 4px 4px;gap:6px}.opps:not(.n3) .opp .av{width:30px;height:30px}.opps:not(.n3) .opp .nm{font-size:.82rem}}
-.opp{position:relative;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,255,255,.06);
-  border:1px solid var(--line);transition:box-shadow .3s,border-color .3s,background .3s;min-width:0}
-.opp .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:rgba(255,255,255,.08)}
-.opp .nm{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.opp .cnt{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.opp.on{border-color:color-mix(in srgb,var(--enc1) 70%,transparent);background:color-mix(in srgb,var(--enc1) 14%,transparent);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--enc1) 22%,transparent),0 0 24px -4px var(--enc1)}
-.opp .bubble{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);white-space:nowrap;font-size:.78rem;font-weight:800;
-  padding:3px 9px;border-radius:999px;background:var(--enc2);color:#fff;pointer-events:none;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
-.opp .catch{position:absolute;right:-6px;top:-10px;font-size:.75rem;padding:.35em .7em;border-radius:999px;background:var(--warn);color:#1a1200;font-weight:800;
-  animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:translate(-50%,6px) scale(.6);opacity:0}}
-.opp .catch{animation:popc .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popc{from{transform:scale(.6);opacity:0}}
 
 .center{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;margin-top:auto;padding-top:6px}
@@ -72,20 +56,9 @@ body.playing main{padding-bottom:0}
     conic-gradient(from 30deg,transparent 0 10%,rgba(255,255,255,.07) 14%,transparent 20% 60%,rgba(255,255,255,.06) 64%,transparent 70%)}
 .platter.spin .grooves{animation:spin 1.8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.spindle{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#c9c9d2}
-.arm{position:absolute;right:-6%;top:-4%;width:10%;height:58%;transform-origin:50% 8%;transform:rotate(18deg);transition:transform .6s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
-.arm::before{content:"";position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#2a2a33;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-.arm::after{content:"";position:absolute;left:50%;top:9px;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(#b9b9c3,#77777f)}
-.platter.spin~.arm{transform:rotate(30deg)}
 .slot{position:absolute;inset:0;display:grid;place-items:center}
 .slot .card{transform:rotate(var(--r,0deg))}
-.pts{text-align:center;font-size:.76rem;color:var(--muted);min-height:0;margin-top:2px;font-variant-numeric:tabular-nums}
-.pts:empty{display:none}
 
-.target{text-align:center;margin-top:6px;font-weight:700;min-height:1.5em;font-size:.95rem}
-.target .chip{display:inline-block;padding:2px 9px;border-radius:999px;margin:0 2px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
-.target .chip.dec{background:color-mix(in srgb,var(--dc) 22%,transparent);border-color:color-mix(in srgb,var(--dc) 55%,transparent)}
-.target.alert-t{color:var(--warn)}
 .status{text-align:center;color:var(--muted);font-size:.9rem;min-height:1.4em}
 .status b{color:var(--text)}
 .status .bad{color:var(--danger);font-weight:700}
@@ -214,17 +187,6 @@ body.playing main{padding-bottom:0}
 @media (min-width:700px){.tt{width:min(270px,28vh)}.center{gap:36px}}
 
 /* ---------- Gegner: Fächer, Richtung, Sprechblasen ---------- */
-.opp .cnt{gap:6px}
-.opp .fan{position:relative;display:inline-block;width:30px;height:15px}
-.opp .fan i{position:absolute;left:50%;bottom:0;width:9px;height:13px;margin-left:-4.5px;border-radius:2px;transform-origin:50% 120%;
-  transform:translateX(calc(var(--i)*2.6px)) rotate(calc(var(--i)*9deg));
-  background:radial-gradient(circle at 50% 50%,#ff5fb0 0 14%,#0b0b10 16% 40%,transparent 42%),linear-gradient(135deg,#1d8f87,#7a2d6a);box-shadow:0 0 0 .5px rgba(0,0,0,.6)}
-.opp .star{position:absolute;right:-4px;top:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;color:#fff;
-  background:var(--enc2);box-shadow:0 0 12px -2px var(--enc2);animation:popc .35s cubic-bezier(.3,1.6,.5,1)}
-.opps{align-items:center}
-.dir{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted)}
-.dir svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
-.dir.rev svg{transform:scaleX(-1)}
 .say{position:fixed;z-index:55;transform:translateX(-50%);padding:4px 11px;border-radius:999px;font-weight:800;font-size:.85rem;white-space:nowrap;pointer-events:none;
   background:rgba(var(--surf),.9);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 24px -10px #000;animation:say 1.7s ease forwards}
 .say.warn{background:var(--warn);color:#1a1200;border-color:transparent}
@@ -260,16 +222,55 @@ body.playing main{padding-bottom:0}
   width:auto;height:auto;padding:2px 8px;border-radius:99px;background:var(--warn);color:#1a1200;font-size:calc(var(--cw)*.085);font-weight:900;letter-spacing:.06em;z-index:3}
 
 /* ---------- Plattenteller: Song anhalten ---------- */
-.tt{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.tt .pp{position:absolute;left:4%;bottom:4%;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;z-index:3;
-  background:rgba(var(--surf),.8);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 16px -6px #000;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.tt .pp svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none}
-.tt .pp .i-play{fill:#fff;stroke:none}
-.tt .pp .i-pause{display:none}
-.tt.playing .pp .i-play{display:none}
-.tt.playing .pp .i-pause{display:block}
-@media (hover:hover){.tt:hover .pp{transform:scale(1.08)}}
-.tt .pp{transition:transform .2s}
 
 /* Flüge: eigene Ebene, damit nichts ruckelt */
 .flyer{will-change:transform,opacity;backface-visibility:hidden}
+
+/* ================= Tisch: ruhig wie die anderen Spiele ================= */
+.board{padding:14px 14px 12px;text-align:center}
+.board .round-meta{margin-bottom:10px;align-items:center}
+.board .score{font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:1.05rem;font-variant-numeric:tabular-nums}
+/* Gegner: Avatar, Kartenzahl als Marke, Name darunter – nur der Aktive bekommt einen Ring */
+.opps{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,4vw,26px)}
+.opp{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;width:76px}
+.opp .av{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;
+  background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:box-shadow .35s,transform .35s}
+.opp .cnt{position:absolute;right:-6px;bottom:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;display:grid;place-items:center;
+  font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);background:#2b2b35;box-shadow:0 0 0 2px rgba(var(--surf),1)}
+.opp .nm{font-size:.74rem;font-weight:600;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+.opp.on .av{box-shadow:0 0 0 2px var(--enc1);transform:scale(1.06)}
+.opp.on .nm{color:var(--text)}
+.opp .star{position:absolute;left:-5px;top:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:.62rem;color:#fff;background:var(--enc2)}
+.opp .catch{position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:.72rem;padding:.3em .7em;border-radius:999px;background:var(--warn);color:#1a1200;font-weight:800;white-space:nowrap}
+.dir{align-self:center;margin-top:-16px;width:24px;height:24px;display:grid;place-items:center;flex:none;color:var(--muted);opacity:.7}
+.dir svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.dir.rev svg{transform:scaleX(-1)}
+
+/* Teller: dezent, dreht nur, solange der Song läuft */
+.tt{width:min(54vw,230px,26vh)}
+.platter{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 24px 50px -26px #000}
+.grooves{background:repeating-radial-gradient(circle,rgba(255,255,255,.028) 0 1px,transparent 1px 4px)}
+.platter.spin .grooves{animation:spin 2.4s linear infinite}
+.deck-sp{display:none}
+@media (min-width:560px){.deck-sp{display:block;width:calc(var(--cw)*.78);flex:none}}
+
+/* Abspielen wie in Gold Record: Cover zeigt ▶, beim Spielen einen Equalizer */
+.slot .card.song{cursor:pointer}
+.cvp{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(0,0,0,.28);transition:background .25s}
+.cvp .i-play{width:30%;height:30%;color:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.cvp .eq{display:none;align-items:flex-end;gap:3px;height:28%}
+.cvp .eq i{width:4px;background:#fff;border-radius:2px;animation:eq .9s ease-in-out infinite;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cvp .eq i:nth-child(2){animation-delay:-.3s}.cvp .eq i:nth-child(3){animation-delay:-.6s}.cvp .eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.tt.playing .cvp{background:rgba(0,0,0,.12)}
+.tt.playing .cvp .i-play{display:none}
+.tt.playing .cvp .eq{display:flex}
+
+/* Was passt: schlichte Zeile */
+.target{margin-top:10px;min-height:1.5em;font-size:.92rem;color:var(--muted);line-height:1.4}
+.target .lbl{margin-right:4px}
+.target b{color:var(--text);font-weight:700}
+.target .sep{margin:0 6px;opacity:.5}
+.target .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dc);margin-right:5px;vertical-align:1px}
+.target.alert-t{color:var(--warn);font-weight:700}
+.board .status,.board .sel-info{margin-top:4px}

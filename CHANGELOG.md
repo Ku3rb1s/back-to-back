@@ -1,5 +1,10 @@
 # Neuerungen
 
+## 0.7.0 – 29.11.2026
+- Ruhigerer Tisch im Stil der anderen Jukebox-Spiele: eine Glasfläche mit Runde und Punkten oben, Gegner als schlichte Avatare mit Kartenzahl, „Passt“ als einfache Zeile, kein Tonarm.
+- Song anhalten wie in Gold Record: Cover der Karte auf dem Teller antippen (▶ bzw. Equalizer), der Teller dreht sich nur, solange der Song läuft.
+- Kopfzeile wie in den anderen Spielen: Beenden und Einstellungen (So geht’s, Song beim Ablegen, Sprache).
+
 ## 0.6.0 – 29.11.2026
 - Hausregeln auf der Startseite: Strafen weitergeben (+2/+4), ziehen bis eine passt, Pause weitergeben, Mashup +4 (neue Karte).
 - Ziehen neu: die gezogene Karte fliegt genau an ihren Platz, dreht sich um und ist als „Neu“ markiert; „Ablegen“ oder „Behalten“. Auf Leicht geht es automatisch weiter, wenn sie nicht passt. Strafen und Aussetzen haben eigene Knöpfe.

@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -165,15 +165,12 @@ async function flipTo(node, html, dur = 360) {
 function settle(node) { node?.animate([{ scale: '1.08' }, { scale: '.97' }, { scale: '1' }], { duration: 380, easing: 'ease-out' }); }
 
 // ---------- Anzeige ----------
-const miniFan = n => `<span class="fan">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i - (Math.min(n, 8) - 1) / 2}"></i>`).join('')}</span>`;
 function renderOpps() {
   const dir = `<div class="dir ${G.dir < 0 ? 'rev' : ''}" title="${esc(tx('Spielrichtung'))}" aria-label="${esc(tx('Spielrichtung'))}"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></svg></div>`;
-  $('#opps').classList.toggle('n3', G.players.length > 3);
   $('#opps').innerHTML = dir + G.players.filter(p => p.id !== ME).map(p => `
     <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''}" data-pid="${p.id}" aria-label="${esc(tx('{name}: {n} Karten', { name: p.name, n: p.hand.length }))}">
-      <div class="av">${p.emoji}</div><div><div class="nm">${esc(p.name)}</div>
-      <div class="cnt">${miniFan(p.hand.length)}<span>${p.hand.length}</span></div></div>
-      ${p.hand.length === 1 && p.called ? `<div class="star" title="${esc(tx('Zugabe!'))}">★</div>` : ''}
+      <div class="av">${p.emoji}<span class="cnt">${p.hand.length}</span>${p.hand.length === 1 && p.called ? `<span class="star" title="${esc(tx('Zugabe!'))}">★</span>` : ''}</div>
+      <div class="nm">${esc(p.name)}</div>
       ${p.forgot && p.hand.length === 1 && !p.called ? `<button class="catch" data-catch="${p.id}">${esc(tx('Erwischt!'))}</button>` : ''}
     </div>`).join('');
 }
@@ -199,23 +196,29 @@ function renderTop(anim = false) {
   const t = Encore.top(G), r = ((t.id * 37) % 15) - 7;
   $('#slot').innerHTML = cardHTML(t);
   const c = $('#slot .card'); c.style.setProperty('--r', r + 'deg');
+  addPlayOverlay(c, t);
   if (anim) c.animate([{ opacity: 0, scale: '.85', rotate: '-18deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
   return c;
 }
 const topRot = c => ((c.id * 37) % 15) - 7;
+/** Songkarte auf dem Teller: Cover zeigt ▶ bzw. Equalizer – antippen hält den Song an oder spielt ihn */
+function addPlayOverlay(card, c) {
+  if (!card || c.k !== 'song') return;
+  card.querySelector('.cv')?.insertAdjacentHTML('beforeend', `<span class="cvp" aria-hidden="true"><svg class="ic i-play"><use href="#i-play"/></svg><span class="eq"><i></i><i></i><i></i><i></i></span></span>`);
+  card.setAttribute('role', 'button'); card.setAttribute('aria-label', tx('{t} – abspielen oder anhalten', { t: c.t }));
+}
 function renderTarget() {
   const T = Encore.target(G), d = $('#target');
-  d.classList.toggle('alert-t', G.pendingDraw > 0);
   d.classList.toggle('alert-t', G.pendingDraw > 0 || G.pendingSkip);
   if (G.pendingDraw > 0) { d.innerHTML = esc(G.rules.stack ? tx('+{n} offen – weitergeben oder ziehen', { n: G.pendingDraw }) : tx('+{n} offen – ziehen', { n: G.pendingDraw })); return; }
   if (G.pendingSkip) { d.innerHTML = esc(tx('Pause offen – mit Pause weitergeben oder aussetzen')); return; }
   if (T.any) { d.innerHTML = esc(tx('Mixtape: jetzt passt alles')); return; }
-  if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <span class="chip dec" style="--dc:var(--d${G.wish})">${esc(decName(G.wish))}</span>`; return; }
+  if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <i class="dot" style="--dc:var(--d${G.wish})"></i><b>${esc(decName(G.wish))}</b>`; return; }
   const top = Encore.top(G);
-  const parts = [`<span class="chip dec" style="--dc:var(--d${T.dec})">${esc(decName(T.dec))}</span>`, `<span class="chip">${esc(tx(GENRE[T.g] || T.g))}</span>`,
-    `<span class="chip">${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</span>`];
-  if (top.k === 'act' && top.dec) parts.push(`<span class="chip">${esc(tx(ACT[top.type][1]))}</span>`);
-  d.innerHTML = `${esc(tx('Passt:'))} ${parts.join(' ')}`;
+  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(decName(T.dec))}</b>`, `<b>${esc(tx(GENRE[T.g] || T.g))}</b>`,
+    `<b>${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</b>`];
+  if (top.k === 'act' && top.dec) parts.push(`<b>${esc(tx(ACT[top.type][1]))}</b>`);
+  d.innerHTML = `<span class="lbl">${esc(tx('Passt:'))}</span> ${parts.join('<span class="sep">·</span>')}`;
 }
 // ---------- Hand: Fächer, Durchwischen (Finger/Maus), gewählte Karte groß ----------
 let focus = null, drag = null, baseXs = [];
@@ -305,7 +308,8 @@ function renderBar() {
   b.classList.toggle('ghost', canPlay && !pend);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
-  $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · du hast {p} von {g} Punkten', { n: match.round, p: match.totals[ME], g: goal() }) : '';
+  $('#roundPill').textContent = tx('Runde {n} · bis {g}', { n: match.round, g: goal() });
+  $('#score').textContent = tx('{p} Punkte', { p: match.totals[ME] });
 }
 function renderAll() { renderOpps(); renderTarget(); renderHand(); renderBar(); }
 function status(html) { $('#status').innerHTML = html; }
@@ -373,7 +377,7 @@ function renderHome() {
   document.querySelectorAll('#segOpps button').forEach(b => b.classList.toggle('on', +b.dataset.opps === opt.opps));
   updMusicBtn();
 }
-function updMusicBtn() { $('#btnMusic use').setAttribute('href', opt.music ? '#i-vol' : '#i-mute'); }
+function updMusicBtn() { $('#setMusic').checked = !!opt.music; }
 
 // ---------- Eigene Züge ----------
 function hidePickers() { $('#reasonPick').classList.add('hidden'); $('#decPick').classList.add('hidden'); }
@@ -427,7 +431,7 @@ async function doPlay(id, reason, wish) {
   if (my !== gen) return;
   if (r.ok) {
     let top = renderTop(); settle(top);
-    if (hidden) { await sleep(90); top = await flipTo(top, cardHTML(c)); top.style.setProperty('--r', topRot(c) + 'deg'); }
+    if (hidden) { await sleep(90); top = await flipTo(top, cardHTML(c)); top.style.setProperty('--r', topRot(c) + 'deg'); addPlayOverlay(top, c); }
     land(c); Sfx.good();
     if (preCalled && me.hand.length === 1) { Encore.callEncore(G, ME); }
     preCalled = false;
@@ -457,9 +461,7 @@ async function doPlay(id, reason, wish) {
   if (G.turn !== ME) runBots();
 }
 function land(c) {
-  const p = $('#platter'); p.classList.add('spin'); clearTimeout(land.t);
-  if (c.k === 'song') { Music.play(c); land.t = setTimeout(() => p.classList.remove('spin'), 8500); }
-  else land.t = setTimeout(() => p.classList.remove('spin'), 1500);
+  if (c.k === 'song') Music.play(c);   // der Teller dreht sich, solange der Song läuft (Music.onState)
 }
 const slotRect = () => { const s = $('#slot .card') || $('#slot'); return s.getBoundingClientRect(); };
 const deckRect = () => $('#deck').getBoundingClientRect();
@@ -726,13 +728,18 @@ $('#endAgain').onclick = () => { $('#endDlg').close(); if (match.over) { match.r
 $('#endHome').onclick = () => { $('#endDlg').close(); goHome(); };
 $('#endDlg').oncancel = e => e.preventDefault();
 const openRules = () => $('#rulesDlg').showModal();
-$('#btnRules').onclick = openRules;
 $('#rulesDlg [data-close]').onclick = () => $('#rulesDlg').close();
-$('#btnMusic').onclick = () => { opt.music = !opt.music; LS.set('music', opt.music); updMusicBtn(); if (!opt.music) Music.stop(); else if (G) Music.play([...G.pile].reverse().find(c => c.k === 'song')); };
+// Einstellungen (Blatt wie in den anderen Spielen)
+const sheet = $('#sheetSettings');
+$('#btnSettings').onclick = () => { updMusicBtn(); $('#langSel').innerHTML = langOptions(); sheet.showModal(); };
+sheet.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === sheet) sheet.close(); });
+$('#setRules').onclick = () => { sheet.close(); openRules(); };
+$('#setMusic').onchange = e => { opt.music = e.target.checked; LS.set('music', opt.music); if (!opt.music) Music.stop(); };
+$('#langSel').onchange = e => { setLang(e.target.value); };
 addEventListener('resize', () => { if (G) layoutHand(); });
 // Plattenteller antippen: Song anhalten / wieder abspielen
-Music.onState = on => { $('#tt').classList.toggle('playing', on); $('#platter').classList.toggle('spin', on || $('#platter').classList.contains('spin') && on); };
-$('#tt').onclick = () => { if (!G) return; const song = [...G.pile].reverse().find(c => c.k === 'song'); Sfx.tap(); Music.toggle(song); };
+Music.onState = on => { $('#tt').classList.toggle('playing', on); $('#platter').classList.toggle('spin', on); };
+$('#slot').onclick = e => { if (!G || !e.target.closest('.card.song')) return; Sfx.tap(); Music.toggle(Encore.top(G)); };
 // Tastatur am Computer: ←/→ Karte wählen, Eingabe/Leertaste ablegen, Z ziehen bzw. fertig
 addEventListener('keydown', e => {
   if (!G || $('#table').classList.contains('hidden') || document.querySelector('dialog[open]') || e.target.matches?.('input,select,textarea')) return;
