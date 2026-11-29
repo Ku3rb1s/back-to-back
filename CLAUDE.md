@@ -1,0 +1,14 @@
+# Encore
+
+@../Spiele-Hub/JUKEBOX.md
+
+## Dieses Spiel
+
+Ablege-Kartenspiel mit Song-Karten gegen 1–3 Computer-Gegner (Prototyp, Schritt 1 aus `Spiele-Hub/docs/encore-konzept.md`).
+Lokal: `node server.js` → http://localhost:8897/ · Speicher-Kürzel `enc.` · noch nicht in `apps.json` und ohne GitHub-Repo.
+
+- `js/engine.js` – Regeln, Stapel, Computer-Gegner. Reine Logik mit eigenem Zufall (Startwert), läuft auch in Node.
+  Die App (Swift) soll sie später 1:1 nachbauen – Regeln nur hier ändern und danach die Simulation laufen lassen.
+- `js/game.js` – Anzeige, Animationen, Töne (nur mit `Prefs.sfx`/`Prefs.vib`), Deezer-Ausschnitte.
+- `data/cards.json` – erzeugt von `node scripts/build-cards.js` aus den Gold-Record-Daten (nicht von Hand ändern).
+- Simulation: `node scripts/simulate.js [Partien]` – Ziel: 0 hängende Spiele, Fehlerquote der Gegner auf „Normal“ etwa 10–20 %.
