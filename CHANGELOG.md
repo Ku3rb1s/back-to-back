@@ -1,5 +1,12 @@
 # Neuerungen
 
+## 0.4.0 – 29.11.2026
+- Eigene Karten durchwischen (Finger) oder mit der Maus überfahren: die Karte darunter hebt sich, die Nachbarn rücken weich zur Seite.
+- Gewählte Karte groß und gerade, Titel und Interpret darüber gut lesbar (bei Aktionskarten, was sie tun); Knopf „Ablegen“.
+- Karte nach oben schieben legt sie ab.
+- Tastatur: Pfeiltasten, Eingabe zum Ablegen, Z zum Ziehen, Esc.
+- Gegner auf dem Handy nur bei drei Gegnern untereinander, sonst in einer Zeile.
+
 ## 0.3.0 – 29.11.2026
 - Spiel bis 100 Punkte, Rundenende mit Fortschritt je Spieler; „Nächste Runde“ / „Neues Spiel“.
 - Endet eine Runde am leeren Stapel, zählen die eigenen Restkarten des Siegers nicht mehr mit.

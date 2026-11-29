@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -55,6 +55,7 @@ const Sfx = (() => {
     bad() { noise(0, .28, .35, 2600, 260, 2); noise(.1, .18, .2, 1800, 400, 2); vib(70); },
     draw() { tone(140, 0, .1, .1, 'sine', 70); vib(6); },
     tap() { vib(5); },
+    tick() { tone(1800, 0, .018, .025, 'sine'); },
     encore() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .07, .22, .08, 'triangle')); vib([15, 40, 15, 40, 40]); },
     win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .35, .08, 'triangle')); vib([20, 50, 20, 50, 60]); },
     lose() { [392, 330, 262].forEach((f, i) => tone(f, i * .14, .3, .07, 'triangle')); },
@@ -150,6 +151,7 @@ async function flipTo(node, html) {
 const miniFan = n => `<span class="fan">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i - (Math.min(n, 8) - 1) / 2}"></i>`).join('')}</span>`;
 function renderOpps() {
   const dir = `<div class="dir ${G.dir < 0 ? 'rev' : ''}" title="${esc(tx('Spielrichtung'))}" aria-label="${esc(tx('Spielrichtung'))}"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></svg></div>`;
+  $('#opps').classList.toggle('n3', G.players.length > 3);
   $('#opps').innerHTML = dir + G.players.filter(p => p.id !== ME).map(p => `
     <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''}" data-pid="${p.id}" aria-label="${esc(tx('{name}: {n} Karten', { name: p.name, n: p.hand.length }))}">
       <div class="av">${p.emoji}</div><div><div class="nm">${esc(p.name)}</div>
@@ -193,18 +195,52 @@ function renderTarget() {
   if (top.k === 'act' && top.dec) parts.push(`<span class="chip">${esc(tx(ACT[top.type][1]))}</span>`);
   d.innerHTML = `${esc(tx('Passt:'))} ${parts.join(' ')}`;
 }
+// ---------- Hand: Fächer, Durchwischen (Finger/Maus), gewählte Karte groß ----------
+let focus = null, drag = null, baseXs = [];
 function layoutHand() {
-  const cards = [...$('#hand').children], n = cards.length; if (!n) return;
-  const W = $('#hand').clientWidth, cw = cards[0].offsetWidth;
+  const hand = $('#hand'), cards = [...hand.children], n = cards.length; if (!n) { $('#selInfo').classList.add('hidden'); return; }
+  const W = hand.clientWidth, cw = cards[0].offsetWidth, ch = cw * 1.5;
   // Platz für die äußeren Karten einrechnen: Drehung um einen Punkt unter der Karte schiebt sie nach außen
-  const step = Math.min(3.5, 24 / n), mid = (n - 1) / 2, ch = cw * 1.5, tilt = Math.sin(step * mid * Math.PI / 180) * ch * 1.15;
-  const sp = n > 1 ? Math.max(8, Math.min(cw * .7, (W - cw - 2 * tilt - 6) / (n - 1))) : 0;
+  const step = Math.min(3.5, 24 / n), mid = (n - 1) / 2, tilt = Math.sin(step * mid * Math.PI / 180) * ch * 1.15;
+  const room = Math.max(0, W - cw - 2 * tilt - 6), sp = n > 1 ? Math.max(6, Math.min(cw * .7, room / (n - 1))) : 0;
+  const si = cards.findIndex(c => +c.dataset.id === sel);
+  const f = focus != null ? focus : si >= 0 ? si : null;
+  // um die angetippte/überfahrene Karte Platz schaffen, damit man sie ganz sieht – Nachbarn rücken weich zur Seite
+  const gap = f == null ? 0 : Math.max(0, cw * .66 - sp);
+  baseXs = cards.map((c, i) => (i - mid) * sp);   // Ruhelage – danach wird getroffen, sonst „klebt“ die Auswahl beim Wischen
+  let xs = cards.map((c, i) => (i - mid) * sp + (f == null ? 0 : Math.sign(i - f) * gap * Math.min(1, Math.abs(i - f) * .9)));
+  const mx = Math.max(...xs.map(Math.abs), 1), lim = room / 2 + (n > 1 ? sp * .4 : 0);
+  if (mx > lim) xs = xs.map(x => x * lim / mx);
+  const flickY = drag && drag.flick ? Math.min(0, drag.dy) : 0;
   cards.forEach((c, i) => {
-    const k = i - mid, up = +c.dataset.id === sel ? -28 : 0;
-    c.style.transform = `translate(${k * sp}px,${Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n) + up}px) rotate(${k * step}deg)`;
-    c.style.zIndex = i + 1;
+    const k = i - mid, d = f == null ? 9 : Math.abs(i - f), isSel = i === si, isF = i === f;
+    let y = Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n), r = k * step, sc = 1;
+    if (focus != null) { y -= Math.max(0, 1 - d / 2.2) * 16; sc = 1 + Math.max(0, 1 - d / 1.6) * .07; if (isF) r *= .4; }
+    if (isSel) { y = -30; r = 0; sc = 1.18; }
+    if (isF && flickY) { y += flickY * .85; r = 0; sc = Math.max(sc, 1.12); }
+    c.style.transform = `translate(${xs[i]}px,${y}px) rotate(${r}deg) scale(${sc})`;
+    c.style.zIndex = isSel || isF ? 200 : i + 1;
+    c.classList.toggle('foc', isF);
   });
+  // Titel der gewählten Karte gut lesbar über der Hand
+  const info = $('#selInfo');
+  if (si >= 0) {
+    const c = G.players[ME].hand.find(x => x.id === sel);
+    info.innerHTML = c.k === 'act' ? `<b>${esc(tx(ACT[c.type][1]))}</b><span>${esc(actHelp(c))}</span>`
+      : `<b>${esc(c.t)}</b><span>${esc(c.a)}${isHidden(c) ? '' : ` · ${c.y} · ${esc(tx(GENRE[c.g] || c.g))}`}</span>`;
+    info.style.setProperty('--x', Math.max(-W / 2 + 90, Math.min(W / 2 - 90, xs[si])) + 'px');
+    info.classList.remove('hidden');
+  } else info.classList.add('hidden');
 }
+const actHelp = c => ({ rewind: tx('Richtung dreht sich'), pause: tx('Der Nächste setzt aus'), plus2: tx('Der Nächste zieht 2'),
+  feature: tx('Gleich noch eine Karte'), remix: tx('Du wünschst ein Jahrzehnt'), mixtape: tx('Danach passt alles') })[c.type];
+/** welche Karte liegt unter dem Finger/der Maus? (nach Mitte der Karten – fühlt sich beim Wischen am ruhigsten an) */
+function handIndexAt(x) {
+  const h = $('#hand').getBoundingClientRect(), cx = x - h.left - h.width / 2;
+  let best = 0, bd = Infinity; baseXs.forEach((v, i) => { const d = Math.abs(cx - v); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function setFocus(i) { if (i === focus) return; focus = i; if (i != null) Sfx.tick(); layoutHand(); }
 function renderHand() {
   const me = G.players[ME], myTurn = G.turn === ME && G.winner == null && !busy;
   const order = c => c.k === 'act' ? 1e5 + (c.dec || 9999) + Object.keys(ACT).indexOf(c.type) : G.level === 'easy' || !isHidden(c) ? (G.level === 'easy' ? c.dec * 10 + Object.keys(GENRE).indexOf(c.g) : 0) : 0;
@@ -223,6 +259,9 @@ function renderBar() {
   $('#deck').classList.toggle('can', myTurn && !busy && !G.drewThisTurn && !G.extra && (G.pendingDraw > 0 || (G.level === 'easy' && !me.hand.some(c => Encore.fits(G, c)))));
   $('#deck').classList.toggle('empty', !G.draw.length);
   $('#deckN').textContent = G.draw.length;
+  const canPlay = myTurn && !busy && sel != null && me.hand.some(c => c.id === sel);
+  $('#btnPlay').classList.toggle('hidden', !canPlay);
+  b.classList.toggle('ghost', canPlay);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
   $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · {p} Punkte', { n: match.round, p: match.totals[ME] }) : '';
@@ -266,7 +305,7 @@ function newRound() {
   document.body.classList.add('playing'); $('#home').classList.add('hidden'); $('#table').classList.remove('hidden'); $('#btnQuit').classList.remove('hidden');
   $('#btnRules').classList.add('hidden');
   hidePickers(); renderTop(true); renderAll();
-  status(G.turn === ME ? tx('Du fängst an – tipp eine Karte an.') : tx('{name} fängt an.', { name: G.players[G.turn].name }));
+  status(G.turn === ME ? (match.round === 1 ? tx('Du fängst an – wisch über deine Karten, nach oben schieben legt ab.') : tx('Du fängst an – tipp eine Karte an.')) : tx('{name} fängt an.', { name: G.players[G.turn].name }));
   Music.play(Encore.top(G));
   if (G.turn !== ME) runBots();
 }
@@ -299,7 +338,7 @@ function nope(id, msg) {
 }
 function onCard(id) {
   if (!myTurn()) { if (G && G.winner == null) nope(id, busy ? null : tx('Warte, bis du dran bist')); return; }
-  if (sel !== id) { sel = id; hidePickers(); Sfx.tap(); renderHand(); return; }
+  if (sel !== id) { sel = id; hidePickers(); Sfx.tap(); renderHand(); renderBar(); return; }
   tryPlay(id);
 }
 function tryPlay(id) {
@@ -542,9 +581,43 @@ function ask(text, ok, { title = '' } = {}) {
 $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; opt.level = b.dataset.level; LS.set('level', opt.level); renderHome(); };
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
 $('#btnStart').onclick = () => startMatch().catch(err => { console.error(err); toast(tx('Karten konnten nicht geladen werden')); });
-$('#hand').onclick = e => { const c = e.target.closest('.card'); if (c) onCard(+c.dataset.id); };
-$('#hand').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card')) { e.preventDefault(); onCard(+e.target.dataset.id); } };
+// Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern, nach oben wischen = ablegen
+(() => {
+  const hand = $('#hand'), ids = () => [...hand.children].map(c => +c.dataset.id);
+  hand.addEventListener('pointerdown', e => {
+    if (!G || !hand.children.length || e.button > 0) return;
+    try { hand.setPointerCapture(e.pointerId); } catch {}
+    hand.classList.add("scrub");
+    drag = { x0: e.clientX, y0: e.clientY, dy: 0, moved: false, flick: false, type: e.pointerType };
+    setFocus(handIndexAt(e.clientX)); layoutHand();
+  });
+  hand.addEventListener('pointermove', e => {
+    if (!G || !hand.children.length) return;
+    if (!drag) { if (e.pointerType === 'mouse') setFocus(handIndexAt(e.clientX)); return; }
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) drag.moved = true;
+    drag.dy = dy;
+    // deutlich nach oben gezogen: Karte folgt dem Finger (Ablegen beim Loslassen)
+    drag.flick = dy < -28 && Math.abs(dy) > Math.abs(dx) * 1.2;
+    if (!drag.flick) setFocus(handIndexAt(e.clientX)); else layoutHand();
+  });
+  const end = e => {
+    if (!drag) return;
+    const d = drag, id = ids()[focus]; drag = null; hand.classList.remove('scrub');
+    if (e.type === 'pointercancel' || id == null) { focus = null; layoutHand(); return; }
+    if (d.flick && d.dy < -70) { focus = null; if (myTurn()) { sel = id; renderHand(); tryPlay(id); } else { layoutHand(); nope(id, busy ? null : tx('Warte, bis du dran bist')); } return; }
+    focus = d.type === 'mouse' ? focus : null;
+    if (!d.moved) return onCard(id);
+    // durchgewischt: die Karte unter dem Finger bleibt gewählt, damit man sie lesen kann
+    if (sel !== id) { sel = id; hidePickers(); renderHand(); renderBar(); } else layoutHand();
+  };
+  hand.addEventListener('pointerup', end);
+  hand.addEventListener('pointercancel', end);
+  hand.addEventListener('pointerleave', e => { if (!drag && e.pointerType === 'mouse') { focus = null; layoutHand(); } });
+})();
+$('#hand').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card')) { e.preventDefault(); e.stopPropagation(); onCard(+e.target.dataset.id); } };
 $('#btnDraw').onclick = onDraw;
+$('#btnPlay').onclick = () => { if (myTurn() && sel != null) tryPlay(sel); };
 $('#deck').onclick = onDraw;
 $('#btnEncore').onclick = onEncore;
 $('#reasonBtns').onclick = e => { const b = e.target.closest('[data-reason]'); if (b) doPlay(+$('#reasonPick').dataset.id, b.dataset.reason); };
@@ -566,6 +639,18 @@ $('#btnRules').onclick = openRules; $('#btnRules2').onclick = openRules;
 $('#rulesDlg [data-close]').onclick = () => $('#rulesDlg').close();
 $('#btnMusic').onclick = () => { opt.music = !opt.music; LS.set('music', opt.music); updMusicBtn(); if (!opt.music) Music.stop(); else if (G) Music.play([...G.pile].reverse().find(c => c.k === 'song')); };
 addEventListener('resize', () => { if (G) layoutHand(); });
+// Tastatur am Computer: ←/→ Karte wählen, Eingabe/Leertaste ablegen, Z ziehen bzw. fertig
+addEventListener('keydown', e => {
+  if (!G || $('#table').classList.contains('hidden') || document.querySelector('dialog[open]') || e.target.matches?.('input,select,textarea')) return;
+  const ids = [...$('#hand').children].map(c => +c.dataset.id); if (!ids.length) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault(); const i = ids.indexOf(sel), n = ids.length;
+    sel = ids[i < 0 ? (e.key === 'ArrowLeft' ? n - 1 : 0) : (i + (e.key === 'ArrowLeft' ? n - 1 : 1)) % n];
+    focus = null; hidePickers(); Sfx.tick(); renderHand(); renderBar();
+  } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.matches?.('button') && sel != null && myTurn()) { e.preventDefault(); tryPlay(sel); }
+  else if ((e.key === 'z' || e.key === 'Z') && myTurn()) onDraw();
+  else if (e.key === 'Escape') { sel = null; hidePickers(); renderHand(); renderBar(); }
+});
 
 translatePage();
 renderHome();
