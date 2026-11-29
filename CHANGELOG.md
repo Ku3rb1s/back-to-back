@@ -1,5 +1,11 @@
 # Neuerungen
 
+## 0.10.0 – 29.11.2026
+- Themen-Stapel: Mix oder nur Pop, Rock, Hip-Hop, Dance oder R&B (alle mit geprüften Jahren). Im Thema zählt statt des Genres auch das Nachbar-Jahrzehnt.
+- Mit Freunden: gleiche Namen werden durchnummeriert („Lena“, „Lena 2“).
+- Hand ruhiger: Farben gedämpft, voll nur bei der gewählten Karte.
+- Karten neu gebaut mit der gemeinsamen, geprüften Genre-Liste (Gold Record).
+
 ## 0.9.0 – 29.11.2026
 - Mit Freunden spielen: Raum erstellen (Code + Link `#raum=CODE`) oder mit Code beitreten, jeder auf seinem Handy. Lobby mit Spielerliste; der Gastgeber nimmt Computer-Gegner dazu, wählt Stufe und Hausregeln und startet.
 - Der Raum läuft auf dem Jukebox-Server (Cloudflare Durable Object): Er hält Stapel und Hände, prüft jeden Zug und führt die Computer-Gegner. Jedes Handy bekommt nur die eigene Hand.

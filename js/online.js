@@ -40,8 +40,15 @@ const Net = (() => {
   }
 
   // ---------- Nachrichten vom Raum ----------
+  /** Gleiche Namen im Raum durchnummerieren („Lena“, „Lena 2“) – jeder sieht dieselbe Zuordnung (nach Platz) */
+  function uniqueNames(list) {
+    if (!Array.isArray(list)) return;
+    const seen = {};
+    for (const p of list) { if (!p || !p.name) continue; const k = p.name.trim().toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) p.name = `${p.name} ${seen[k]}`; }
+  }
   function onMsg(m) {
     if (m.t === 'pong') return;
+    uniqueNames(m.seats); uniqueNames(m.view?.players);
     if (m.t === 'welcome') { ME = m.me; LS.set('room', { code: m.code, token: m.token }); setHash(m.code); return; }
     if (m.t === 'err') return onErr(m);
     queue.push(m); pump();

@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.10.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -14,7 +14,7 @@ const LS = {
   const m = $('meta[name=theme-color]'); if (m) m.content = { graphit: '#0c0c0f', lila: '#0d0a1a', ozean: '#05111a', abend: '#130a0b', wald: '#08110c', oled: '#000000' }[th] || '#0c0c0f';
 })();
 
-const opt = { level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
+const opt = { theme: LS.get('theme', ''), level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
 let ME = 0;   // im Raum („Mit Freunden“) die eigene Platznummer
 const online = () => typeof Net !== 'undefined' && Net.on;   // Mit Freunden: Stand kommt vom Raum (js/online.js), Züge gehen dorthin
 const BOTS = [['DJ Vinyl', '🎧'], ['Kassettenkind', '📼'], ['Bassline', '🎸']];
@@ -22,6 +22,8 @@ const GENRE = { pop: 'Pop', rock: 'Rock', hiphop: 'Hip-Hop', dance: 'Dance', rnb
 const SHORT = { plus4: 'Mashup' };   // kürzerer Name auf der Karte
 const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', 'Zieh 2'], plus4: ['+4', 'Mashup +4'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
 const DECS = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
+/** im Thema zählt auch das Nachbar-Jahrzehnt: „80er–2000er“ */
+const decRange = d => G?.theme ? `${decName(Math.max(1950, d - 10))}–${decName(Math.min(2020, d + 10))}` : decName(d);
 const decName = d => tx('{n}er', { n: d < 2000 ? String(d).slice(2) : d });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const coverUrl = c => !c ? '' : String(c).startsWith('mb:') ? `https://coverartarchive.org/release-group/${String(c).slice(3)}/front-250`
@@ -220,7 +222,7 @@ function renderTarget() {
   if (T.any) { d.innerHTML = esc(tx('Mixtape: jetzt passt alles')); return; }
   if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <i class="dot" style="--dc:var(--d${G.wish})"></i><b>${esc(decName(G.wish))}</b>`; return; }
   const top = Encore.top(G);
-  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(decName(T.dec))}</b>`, `<b>${esc(tx(GENRE[T.g] || T.g))}</b>`,
+  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(decRange(T.dec))}</b>`, ...(T.g ? [`<b>${esc(tx(GENRE[T.g] || T.g))}</b>`] : []),
     `<b>${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</b>`];
   if (top.k === 'act' && top.dec) parts.push(`<b>${esc(tx(ACT[top.type][1]))}</b>`);
   d.innerHTML = `<span class="lbl">${esc(tx('Passt:'))}</span> ${parts.join('<span class="sep">·</span>')}`;
@@ -314,7 +316,7 @@ function renderBar() {
   b.classList.toggle('ghost', canPlay && !pend);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
-  $('#roundPill').textContent = tx('Runde {n} · bis {g}', { n: match.round, g: goal() });
+  $('#roundPill').textContent = (G.theme ? tx(GENRE[G.theme]) + ' · ' : '') + tx('Runde {n} · bis {g}', { n: match.round, g: goal() });
   $('#score').textContent = tx('{p} Punkte', { p: match.totals[ME] });
 }
 function renderAll() { renderOpps(); renderTarget(); renderHand(); renderBar(); }
@@ -332,13 +334,19 @@ const fx = (eff, pid) => {
 };
 
 // ---------- Spiel starten ----------
+let EXTRA = null;   // weitere Songs für die Themen-Stapel (data/themes.json, nur bei Bedarf geladen)
+async function loadExtra() {
+  if (EXTRA) return EXTRA;
+  try { EXTRA = (await (await fetch('data/themes.json?v=1')).json()).cards; } catch { EXTRA = []; }
+  return EXTRA;
+}
 async function loadCards() {
   if (CARDS) return CARDS;
-  const r = await fetch('data/cards.json?v=3'); CARDS = (await r.json()).cards; return CARDS;
+  const r = await fetch('data/cards.json?v=4'); CARDS = (await r.json()).cards; return CARDS;
 }
 async function startMatch() {
   Sfx.unlock(); Music.unlock();
-  await loadCards();
+  await loadCards(); if (opt.theme) await loadExtra();
   const prof = (typeof Profile !== 'undefined' && Profile.get?.()) || {};
   match = { round: 0, totals: Array(opt.opps + 1).fill(0), names: null, me: { name: prof.name || tx('Du'), emoji: prof.emoji || '🙂' } };
   newRound();
@@ -349,7 +357,7 @@ function newRound() {
   const spare = ['🎷', '🎺', '🥁'].filter(e => e !== match.me.emoji);   // kein Gegner mit demselben Avatar wie du
   const players = [{ name: match.me.name, emoji: match.me.emoji, bot: null },
     ...BOTS.slice(0, opt.opps).map(([name, emoji], i) => ({ name, emoji: emoji === match.me.emoji ? spare[i] : emoji, bot }))];
-  G = Encore.newGame({ cards: CARDS, players, level: opt.level, rules: opt.rules, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  G = Encore.newGame({ cards: CARDS, extra: EXTRA || [], theme: opt.theme || null, players, level: opt.level, rules: opt.rules, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   // Wer anfängt, wechselt je Runde
   G.turn = (match.round - 1) % players.length;
   busy = false; sel = null; newId = null; preCalled = false; clearTimeout(catchTimer); gen++;
@@ -378,8 +386,12 @@ function renderHouse() {
   const on = Object.keys(Encore.RULES).filter(k => r[k] !== Encore.RULES[k]).length;
   $('#houseSum').textContent = on ? tx('{n} geändert', { n: on }) : tx('Standard');
 }
+function renderThemes() {
+  document.querySelectorAll('#themes [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === (opt.theme || '')));
+  $('#themeInfo').textContent = opt.theme ? tx('Alle Songs {g} – dafür passt auch das Nachbar-Jahrzehnt.', { g: tx(GENRE[opt.theme]) }) : '';
+}
 function renderHome() {
-  renderHeroCards(); renderHouse();
+  renderHeroCards(); renderHouse(); renderThemes();
   document.querySelectorAll('#segLevel button').forEach(b => b.classList.toggle('on', b.dataset.level === opt.level));
   document.querySelectorAll('#segOpps button').forEach(b => b.classList.toggle('on', +b.dataset.opps === opt.opps));
   updMusicBtn();
@@ -416,7 +428,7 @@ function tryPlay(id) {
 }
 /** Nur, was man nicht sieht, muss man behaupten: Jahrzehnt (und auf „Schwer“ das Genre) */
 function pickReason(id, T, c) {
-  const opts = [['dec', tx('Gleiches Jahrzehnt'), decName(T.dec), T.dec]];
+  const opts = [['dec', G.theme ? tx('Jahrzehnt passt') : tx('Gleiches Jahrzehnt'), decRange(T.dec), T.dec]];
   if (T.g && genreHidden(c)) opts.push(['genre', tx('Gleiches Genre'), tx(GENRE[T.g] || T.g)]);
   $('#reasonTitle').textContent = opts.length > 1 ? tx('Warum passt es?') : tx('Passt das Jahrzehnt?');
   $('#reasonBtns').innerHTML = opts.map(([r, l, v, d]) => `<button data-reason="${r}">${esc(opts.length > 1 ? l : tx('Ja, ablegen'))}<small>${d ? `<i style="--dc:var(--d${d});display:inline-block;margin-right:6px;vertical-align:-1px"></i>` : ''}${esc(v)}</small></button>`).join('');
@@ -708,6 +720,7 @@ function ask(text, ok, { title = '' } = {}) {
 // ---------- Bedienung ----------
 $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; opt.level = b.dataset.level; LS.set('level', opt.level); renderHome(); };
 $('#house').onchange = e => { const i = e.target.closest('[data-rule]'); if (!i) return; opt.rules = { ...opt.rules, [i.dataset.rule]: i.checked }; LS.set('rules', opt.rules); Sfx.tap(); renderHouse(); };
+$('#themes').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; opt.theme = b.dataset.theme; LS.set('theme', opt.theme); Sfx.tap(); renderThemes(); if (opt.theme) loadExtra(); };
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
 $('#btnStart').onclick = () => startMatch().catch(err => { console.error(err); toast(tx('Karten konnten nicht geladen werden')); });
 // Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern,

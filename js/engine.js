@@ -34,12 +34,13 @@ const Encore = (() => {
   const HAND = 7, SONGS = 60;
 
   // ---------- Stapel ----------
-  function buildDeck(cards, R, rules = RULES) {
+  function buildDeck(cards, R, rules = RULES, theme = null) {
     // gut verteilt: je Jahrzehnt höchstens ein Fünftel, je Interpret höchstens 2 Karten
     const byDec = {}, perArtist = new Map(), songs = [];
     for (const c of shuffle(cards, R)) {
       const d = decOf(c.y), k = artistKey(c.a);
-      if ((byDec[d] || 0) >= SONGS / 5 || (perArtist.get(k) || 0) >= 2) continue;
+      // Thema (ein Genre): weniger Jahrzehnte im Angebot – darum mehr je Jahrzehnt erlaubt
+      if ((byDec[d] || 0) >= (theme ? SONGS / 3 : SONGS / 5) || (perArtist.get(k) || 0) >= 2) continue;
       byDec[d] = (byDec[d] || 0) + 1; perArtist.set(k, (perArtist.get(k) || 0) + 1);
       songs.push({ ...c, k: 'song', dec: d });
       if (songs.length >= SONGS) break;
@@ -52,15 +53,19 @@ const Encore = (() => {
 
   // ---------- Spielstand ----------
   /** players: [{ name, emoji, bot: null | 'easy'|'normal'|'hard' }] · level: 'easy' (alles sichtbar) | 'normal' (Wissensspiel) */
-  function newGame({ cards, players, level = 'normal', seed = Date.now(), rules = {} }) {
+  /** theme: null (Mix aus cards) oder ein Genre ('pop'|'rock'|'hiphop'|'dance'|'rnb') – dann aus cards + extra nur dieses Genre;
+   *  im Thema zählt „gleiches Genre“ nicht (alle Songs haben es), es passen Jahrzehnt und Interpret */
+  function newGame({ cards, extra = [], players, level = 'normal', seed = Date.now(), rules = {}, theme = null }) {
     const s = revive({ rs: seed >>> 0 }), R = s.R;
     rules = { ...RULES, ...rules };
-    let deck = buildDeck(cards, R, rules);
+    const pool = theme ? [...cards, ...extra].filter(c => c.g === theme) : cards;
+    let deck = buildDeck(pool.length >= 30 ? pool : cards, R, rules, pool.length >= 30 ? theme : null);
+    if (pool.length < 30) theme = null;
     const ps = players.map((p, i) => ({ ...p, id: i, hand: deck.splice(0, HAND), points: 0, called: false }));
     // erste offene Karte: ein Song (keine Aktion am Anfang)
     let first = deck.findIndex(c => c.k === 'song');
     const pile = [deck.splice(first, 1)[0]];
-    return Object.assign(s, { seed, level, rules, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, pendingSkip: false, wish: null, open: false,
+    return Object.assign(s, { seed, level, rules, theme, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, pendingSkip: false, wish: null, open: false,
       extra: false, drewThisTurn: false, seen: {}, winner: null, log: [], stats: { right: 0, wrong: 0, played: 0 } });
   }
 
@@ -74,7 +79,7 @@ const Encore = (() => {
     if (s.wish) return { dec: s.wish };
     // nach einer Aktion gilt weiter der Song darunter (Jahrzehnt, Genre, Interpret) – oder dieselbe Aktion
     const t = top(s), song = [...s.pile].reverse().find(c => c.k === 'song');
-    return { dec: song.dec, g: song.g, a: artistKey(song.a), act: t.k === 'act' ? t.type : null };
+    return { dec: song.dec, g: s.theme ? null : song.g, a: artistKey(song.a), act: t.k === 'act' ? t.type : null };
   }
 
   /** Grund, warum eine Karte passt (wahr): 'dec' | 'genre' | 'artist' | 'act' | 'wild' | 'any' – oder null */
@@ -87,16 +92,18 @@ const Encore = (() => {
       if (WILD.has(c.type)) return ['wild'];
       if (T.any) return ['any'];
       if (T.act && T.act === c.type) out.push('act');
-      if (T.dec && c.dec === T.dec) out.push('dec');
+      if (T.dec && decFits(s, c.dec, T.dec)) out.push('dec');
       return out;
     }
     if (T.any) return ['any'];
-    if (T.dec && c.dec === T.dec) out.push('dec');
+    if (T.dec && decFits(s, c.dec, T.dec)) out.push('dec');
     if (T.g && c.g === T.g) out.push('genre');
     if (T.a && artistKey(c.a) === T.a) out.push('artist');
     return out;
   }
   const fits = (s, c) => reasons(s, c).length > 0;
+  /** gleiches Jahrzehnt – im Thema (ein Genre) zählt auch das Nachbar-Jahrzehnt, sonst passt zu selten etwas */
+  const decFits = (s, a, b) => a != null && b != null && (s.theme ? Math.abs(a - b) <= 10 : a === b);
 
   // ---------- Züge ----------
   /** Karte ablegen. reason = was der Spieler behauptet ('dec'|'genre'|'artist'; bei Aktionen/leicht egal).
@@ -233,10 +240,10 @@ const Encore = (() => {
       let reason = null;
       if (s.pendingDraw > 0) { if (s.rules.stack && c.k === 'act' && DRAWS[c.type]) reason = 'act'; }
       else if (s.pendingSkip) { if (c.k === 'act' && c.type === 'pause') reason = 'act'; }
-      else if (c.k === 'act') reason = WILD.has(c.type) ? 'wild' : T.any ? 'any' : (T.act === c.type ? 'act' : (T.dec && c.dec === T.dec ? 'dec' : null));
+      else if (c.k === 'act') reason = WILD.has(c.type) ? 'wild' : T.any ? 'any' : (T.act === c.type ? 'act' : (T.dec && decFits(s, c.dec, T.dec) ? 'dec' : null));
       else if (T.any) reason = 'any';
       else if (T.a && artistKey(c.a) === T.a) reason = 'artist';   // Interpret sieht man immer
-      else if (T.dec && b.dec === T.dec) reason = 'dec';
+      else if (T.dec && decFits(s, b.dec, T.dec)) reason = 'dec';
       else if (T.g && b.g === T.g) reason = 'genre';
       if (!reason) continue;
       // nicht sicher (Jahrzehnt/Genre nur geschätzt): wie ein vorsichtiger Mensch nur manchmal riskieren
@@ -261,6 +268,6 @@ const Encore = (() => {
     return { type: 'draw' };
   }
 
-  return { RULES, DRAWS, newGame, revive, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
+  return { RULES, DRAWS, decFits, newGame, revive, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Encore;

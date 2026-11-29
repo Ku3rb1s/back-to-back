@@ -17,7 +17,7 @@
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=2">
 <link rel="stylesheet" href="css/base.css?v=2">
-<link rel="stylesheet" href="css/app.css?v=9">
+<link rel="stylesheet" href="css/app.css?v=10">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,6 +54,17 @@
         <button data-level="normal">Normal<small>Jahr verdeckt</small></button>
         <button data-level="hard">Schwer<small>Jahr &amp; Genre verdeckt</small></button>
       </div>
+
+      <div class="opt-h">Stapel</div>
+      <div class="themes" id="themes">
+        <button data-theme="">Mix<small>Alle Genres</small></button>
+        <button data-theme="pop">Pop</button>
+        <button data-theme="rock">Rock</button>
+        <button data-theme="hiphop">Hip-Hop</button>
+        <button data-theme="dance">Dance<small>Disco, Electro</small></button>
+        <button data-theme="rnb">R&amp;B<small>Soul, Funk</small></button>
+      </div>
+      <div class="opt-f" id="themeInfo"></div>
 
       <div class="opt-h">Gegner</div>
       <div class="seg glass-seg" id="segOpps">
@@ -195,6 +206,7 @@
     <li>Leg eine Karte ab, die passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Keine passt? Zieh eine Karte – passt sie, darfst du sie gleich ablegen.</li>
     <li>Auf „Normal“ ist das Jahr deiner Karten verdeckt, auf „Schwer“ auch das Genre (dazu starke Gegner). Was du nicht siehst, musst du wissen: Stimmt das Jahrzehnt nicht, kommt die Karte zurück und du ziehst 2 Strafkarten.</li>
     <li>Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&amp;B (auch Soul und Funk).</li>
+    <li>Stapel: Mix (alle Genres) oder ein Thema – Pop, Rock, Hip-Hop, Dance, R&amp;B. Im Thema haben alle Songs dasselbe Genre; dafür passt auch das Nachbar-Jahrzehnt (auf einen 90er-Song also 80er, 90er oder 2000er).</li>
     <li>Aktionskarten passen auf dasselbe Jahrzehnt oder dieselbe Aktion. Danach gilt weiter der Song darunter.</li>
     <li>Hausregeln (auf der Startseite): Strafen weitergeben, ziehen bis eine passt, Pause weitergeben, Mashup +4. Den Song hältst du an, indem du auf die Karte auf dem Teller tippst.</li>
     <li>⏪ Rewind: Richtung dreht sich · ⏸ Pause: der Nächste setzt aus · +2: der Nächste zieht 2 (mit +2 weitergeben) · 🎤 Feature: gleich noch eine Karte · 🎛 Remix: du wünschst ein Jahrzehnt · 📼 Mixtape: danach passt alles</li>
@@ -208,17 +220,17 @@
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="js/umzug.js?v=2"></script>
-<script src="js/lang/en.js?v=9"></script>
-<script src="js/lang/fr.js?v=9"></script>
-<script src="js/lang/es.js?v=9"></script>
-<script src="js/lang/nb.js?v=9"></script>
+<script src="js/lang/en.js?v=10"></script>
+<script src="js/lang/fr.js?v=10"></script>
+<script src="js/lang/es.js?v=10"></script>
+<script src="js/lang/nb.js?v=10"></script>
 <script src="js/profile.js?v=2"></script>
 <script src="js/sync.js?v=2"></script>
 <script src="js/i18n.js?v=2"></script>
 <script src="js/deezer.js?v=2"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/game.js?v=10"></script>
-<script src="js/online.js?v=1"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/game.js?v=11"></script>
+<script src="js/online.js?v=2"></script>
 <script src="js/pwa.js?v=3"></script>
 </body>
 </html>
