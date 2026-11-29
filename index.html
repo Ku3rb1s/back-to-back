@@ -17,7 +17,7 @@
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=2">
 <link rel="stylesheet" href="css/base.css?v=2">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,8 +47,9 @@
 
       <div class="opt-h">Stufe</div>
       <div class="seg glass-seg" id="segLevel">
-        <button data-level="easy">Leicht<small>Jahr und Genre sichtbar</small></button>
-        <button data-level="normal">Normal<small>Jahr und Genre deiner Karten verdeckt</small></button>
+        <button data-level="easy">Leicht<small>Alles sichtbar</small></button>
+        <button data-level="normal">Normal<small>Jahr und Genre verdeckt</small></button>
+        <button data-level="hard">Schwer<small>Starke Gegner</small></button>
       </div>
 
       <div class="opt-h">Gegner</div>
@@ -59,13 +60,13 @@
       </div>
 
       <button class="big" id="btnStart">Spielen</button>
-      <button class="link" id="btnRules2">So geht’s</button>
     </section>
   </div>
 
   <!-- ============ Tisch ============ -->
   <div id="table" class="hidden">
     <div class="opps" id="opps"></div>
+    <div class="pts" id="pts"></div>
 
     <div class="center">
       <button class="deck" id="deck" aria-label="Karte ziehen"><span class="deck-n" id="deckN"></span></button>
@@ -74,14 +75,13 @@
         <div class="arm" aria-hidden="true"></div>
         <div class="slot" id="slot"></div>
       </div>
-      <div class="pts" id="pts"></div>
     </div>
 
     <div class="target" id="target" aria-live="polite"></div>
     <div class="status" id="status" aria-live="polite"></div>
+    <div class="sel-info hidden" id="selInfo" aria-live="polite" data-no-tx></div>
 
     <div class="hand-wrap">
-      <div class="sel-info hidden" id="selInfo" aria-live="polite" data-no-tx></div>
       <div class="hand" id="hand"></div>
     </div>
 
@@ -140,16 +140,16 @@
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="js/umzug.js?v=2"></script>
-<script src="js/lang/en.js?v=4"></script>
-<script src="js/lang/fr.js?v=4"></script>
-<script src="js/lang/es.js?v=4"></script>
-<script src="js/lang/nb.js?v=4"></script>
+<script src="js/lang/en.js?v=5"></script>
+<script src="js/lang/fr.js?v=5"></script>
+<script src="js/lang/es.js?v=5"></script>
+<script src="js/lang/nb.js?v=5"></script>
 <script src="js/profile.js?v=2"></script>
 <script src="js/sync.js?v=2"></script>
 <script src="js/i18n.js?v=2"></script>
 <script src="js/deezer.js?v=2"></script>
 <script src="js/engine.js?v=2"></script>
-<script src="js/game.js?v=5"></script>
+<script src="js/game.js?v=6"></script>
 <script src="js/pwa.js?v=2"></script>
 </body>
 </html>

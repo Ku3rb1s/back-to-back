@@ -1,11 +1,18 @@
 /* Encore – Aussehen (Basis: base.css aus Spiele-Hub/shared) */
 :root{
   --enc1:#22d3c5;--enc2:#ff5fb0;--accent:#22d3c5;--accent2:#ff5fb0;
-  --cw:clamp(78px,21vw,112px);--ch:calc(var(--cw)*1.5);
+  --cw:clamp(60px,min(21vw,11.5vh),112px);--ch:calc(var(--cw)*1.5);
   --d1950:#e0a23a;--d1960:#f472b6;--d1970:#f97316;--d1980:#a78bfa;--d1990:#34d399;--d2000:#38bdf8;--d2010:#facc15;--d2020:#fb7185;
   --line2:rgba(255,255,255,.16);
 }
 main{max-width:760px}
+
+/* ---------- Kopf: Logo wie in den anderen Spielen ---------- */
+.logo img{box-shadow:0 6px 20px -6px rgba(34,211,197,.55)}
+.logo span{background:linear-gradient(90deg,#fff,#b9f3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo-btn{background:none;color:inherit;padding:0;border-radius:12px;box-shadow:none;font-size:1.4rem}
+.logo-btn:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.logo-btn:hover{filter:brightness(1.12)}}
 
 /* ---------- Start ---------- */
 .hero{text-align:center;padding:26px 20px 18px;overflow:hidden}
@@ -22,11 +29,11 @@ main{max-width:760px}
 .hero-text b{color:var(--text);font-weight:700}
 .opt-h{text-align:left;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 4px 0}
 #btnStart{width:100%;margin-top:20px}
-#btnRules2{margin-top:10px}
+
 
 /* ---------- Tisch ---------- */
 body.playing main{padding-bottom:0}
-#table{display:flex;flex-direction:column;gap:6px;min-height:calc(100dvh - 96px - var(--sab));padding-bottom:calc(8px + var(--sab))}
+#table{display:flex;flex-direction:column;gap:4px;min-height:calc(100dvh - 106px - var(--sab));padding-bottom:calc(8px + var(--sab))}
 .opps{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:2px}
 @media (max-width:480px){.opps.n3{flex-wrap:nowrap;gap:5px}.opps.n3 .opp{flex-direction:column;gap:3px;padding:7px 8px 6px;border-radius:18px;text-align:center;flex:0 1 104px;min-width:0}
   .opps.n3 .opp>div:last-of-type{min-width:0;width:100%}.opps.n3 .opp .av{width:30px;height:30px;font-size:1.1rem}.opps.n3 .opp .nm{font-size:.76rem;max-width:none}.opps.n3 .opp .cnt{justify-content:center}
@@ -46,8 +53,8 @@ body.playing main{padding-bottom:0}
 .opp .catch{animation:popc .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popc{from{transform:scale(.6);opacity:0}}
 
-.center{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;margin-top:auto}
-.deck{position:relative;width:calc(var(--cw)*.78);height:calc(var(--ch)*.78);border-radius:calc(var(--cw)*.1);padding:0;flex:none;
+.center{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;margin-top:auto;padding-top:6px}
+.deck{position:relative;width:calc(var(--cw)*.78);height:calc(var(--cw)*1.17);border-radius:calc(var(--cw)*.1);padding:0;flex:none;
   background:radial-gradient(90% 60% at 30% 20%,rgba(34,211,197,.45),transparent 70%),radial-gradient(90% 70% at 80% 90%,rgba(255,95,176,.4),transparent 70%),#14141c;
   box-shadow:2px 2px 0 rgba(255,255,255,.08),4px 4px 0 rgba(0,0,0,.35),6px 6px 0 rgba(255,255,255,.06),0 18px 30px -14px #000;border:1px solid rgba(255,255,255,.14)}
 .deck::after{content:"";position:absolute;left:50%;top:50%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.5);
@@ -58,7 +65,7 @@ body.playing main{padding-bottom:0}
 .deck-n{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .deck.empty{visibility:hidden}
 
-.tt{position:relative;width:min(58vw,250px);aspect-ratio:1;flex:none}
+.tt{position:relative;width:min(58vw,250px,28vh);aspect-ratio:1;flex:none}
 .platter{position:absolute;inset:0;border-radius:50%;background:#0a0a0e;box-shadow:0 0 0 6px rgba(255,255,255,.04),0 0 0 7px rgba(255,255,255,.08),0 30px 60px -24px #000}
 .grooves{position:absolute;inset:3%;border-radius:50%;
   background:repeating-radial-gradient(circle,rgba(255,255,255,.035) 0 1px,transparent 1px 4px),
@@ -72,9 +79,10 @@ body.playing main{padding-bottom:0}
 .platter.spin~.arm{transform:rotate(30deg)}
 .slot{position:absolute;inset:0;display:grid;place-items:center}
 .slot .card{transform:rotate(var(--r,0deg))}
-.pts{position:absolute;right:0;top:-6px;font-size:.78rem;color:var(--muted)}
+.pts{text-align:center;font-size:.76rem;color:var(--muted);min-height:0;margin-top:2px;font-variant-numeric:tabular-nums}
+.pts:empty{display:none}
 
-.target{text-align:center;margin-top:10px;font-weight:700;min-height:1.5em;font-size:.95rem}
+.target{text-align:center;margin-top:6px;font-weight:700;min-height:1.5em;font-size:.95rem}
 .target .chip{display:inline-block;padding:2px 9px;border-radius:999px;margin:0 2px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .target .chip.dec{background:color-mix(in srgb,var(--dc) 22%,transparent);border-color:color-mix(in srgb,var(--dc) 55%,transparent)}
 .target.alert-t{color:var(--warn)}
@@ -85,7 +93,7 @@ body.playing main{padding-bottom:0}
 
 /* ---------- Karten ---------- */
 /* Aufbau wie das App-Icon: dunkle Karte, Cover mit Rand, Titel, unten das Farbband des Jahrzehnts */
-.card{position:relative;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.12);overflow:hidden;flex:none;
+.card{position:relative;width:var(--cw);height:calc(var(--cw)*1.5);border-radius:calc(var(--cw)*.12);overflow:hidden;flex:none;
   background:linear-gradient(180deg,#262632,#16161e);box-shadow:0 12px 26px -12px rgba(0,0,0,.9),0 2px 6px -2px rgba(0,0,0,.6);
   display:flex;flex-direction:column;color:var(--text);text-align:left;transform-style:preserve-3d}
 .card::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.11),inset 0 1px 0 rgba(255,255,255,.16);pointer-events:none;z-index:2}
@@ -99,7 +107,7 @@ body.playing main{padding-bottom:0}
 .card .ti{font-size:calc(var(--cw)*.108);font-weight:800;line-height:1.12;padding:calc(var(--cw)*.06) calc(var(--cw)*.07) 0;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;letter-spacing:-.01em}
 .card .ar{font-size:calc(var(--cw)*.092);color:var(--muted);padding:1px calc(var(--cw)*.07) 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .band{margin-top:auto;height:calc(var(--ch)*.15);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 calc(var(--cw)*.07);
+.card .band{margin-top:auto;height:calc(var(--cw)*.225);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 calc(var(--cw)*.07);
   background:linear-gradient(180deg,color-mix(in srgb,var(--dc,#3a3a44) 100%,#fff 12%),var(--dc,#3a3a44));color:#141414}
 .card .band b{font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:calc(var(--cw)*.15);letter-spacing:.01em;line-height:1}
 .card .band span{font-size:calc(var(--cw)*.085);font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:.18em .5em;border-radius:99px;
@@ -131,24 +139,22 @@ body.playing main{padding-bottom:0}
   background:radial-gradient(circle,#ff5fb0 0 17%,#0b0b10 18% 22%,transparent 23%),repeating-radial-gradient(circle,#15151d 0 3px,#22222c 3px 4px)}
 .card.bad{box-shadow:0 0 0 3px var(--danger),0 0 30px -4px var(--danger)}
 .card.good{box-shadow:0 0 0 3px var(--enc1),0 0 30px -4px var(--enc1)}
-.slot .card{--cw:clamp(96px,27vw,132px);box-shadow:0 22px 40px -16px rgba(0,0,0,.95),0 2px 6px rgba(0,0,0,.5)}
+.slot .card{--cw:clamp(76px,min(27vw,16vh),132px);box-shadow:0 22px 40px -16px rgba(0,0,0,.95),0 2px 6px rgba(0,0,0,.5)}
 
 /* ---------- Hand als Fächer ---------- */
-.hand-wrap{margin-top:auto;position:relative;height:calc(var(--ch) + 46px)}
+.hand-wrap{margin-top:auto;position:relative;height:calc(var(--ch) + 56px)}
 .hand{position:absolute;inset:0;touch-action:none}
 .hand.scrub .card{transition-duration:.16s,.2s,.2s;transition-timing-function:cubic-bezier(.2,.8,.3,1)}
-.hand .card{position:absolute;left:50%;bottom:6px;margin-left:calc(var(--cw)/-2);transform-origin:50% 115%;
+.hand .card{position:absolute;left:50%;bottom:16px;margin-left:calc(var(--cw)/-2);transform-origin:50% 115%;
   transition:transform .32s cubic-bezier(.3,1.2,.5,1),box-shadow .2s,filter .2s;cursor:pointer;padding:0}
 .hand .card{will-change:transform}
 .hand .card.sel{box-shadow:0 0 0 2.5px var(--enc1),0 0 26px -6px var(--enc1),0 24px 36px -12px #000}
 .hand .card.foc:not(.sel){box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 22px 34px -12px #000}
-/* Titel der gewählten Karte über der Hand */
-.sel-info{position:absolute;left:50%;bottom:calc(var(--ch)*1.18 + 46px);z-index:210;transform:translateX(calc(-50% + var(--x,0px)));
-  max-width:min(320px,calc(100% - 8px));padding:7px 14px 8px;border-radius:16px;text-align:center;pointer-events:none;
-  background:rgba(var(--surf),.82);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);
-  border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 30px -14px #000;transition:transform .25s cubic-bezier(.3,1.2,.5,1);animation:rise2 .22s ease}
-.sel-info b{display:block;font-weight:800;font-size:.95rem;line-height:1.2}
-.sel-info span{display:block;font-size:.8rem;color:var(--muted);margin-top:2px}
+/* Titel der gewählten Karte – an der Stelle der Statuszeile, damit nichts überlappt */
+.sel-info{text-align:center;min-height:2.6em;animation:rise2 .2s ease;padding:0 8px}
+.sel-info b{font-weight:800;font-size:.98rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sel-info span{display:block;font-size:.82rem;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{min-height:2.6em}
 @keyframes rise2{from{opacity:0;translate:0 6px}}
 .hand.wait .card{filter:brightness(.72) saturate(.8)}
 .hand .card.fits-hint{box-shadow:0 0 0 2px color-mix(in srgb,var(--enc1) 60%,transparent),0 10px 24px -12px #000}
@@ -204,10 +210,8 @@ body.playing main{padding-bottom:0}
 #toast{position:fixed;left:50%;top:calc(70px + var(--sat));transform:translateX(-50%);z-index:60;padding:10px 16px;border-radius:999px;font-weight:700;max-width:calc(100vw - 32px);text-align:center}
 
 /* Handy quer / niedrig */
-@media (min-height:760px) and (max-width:600px){:root{--cw:clamp(84px,26vw,122px)}}
-@media (max-height:700px){:root{--cw:clamp(70px,17vw,96px)}.tt{width:min(46vw,190px)}}
-@media (max-height:600px){:root{--cw:66px}.tt{width:150px}.center{margin-top:4px}.target{margin-top:4px}}
-@media (min-width:700px){.tt{width:270px}.center{gap:36px}}
+@media (min-height:760px) and (max-width:600px){:root{--cw:clamp(84px,min(26vw,12.5vh),122px)}}
+@media (min-width:700px){.tt{width:min(270px,28vh)}.center{gap:36px}}
 
 /* ---------- Gegner: Fächer, Richtung, Sprechblasen ---------- */
 .opp .cnt{gap:6px}

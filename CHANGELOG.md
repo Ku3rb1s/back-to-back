@@ -1,5 +1,12 @@
 # Neuerungen
 
+## 0.5.0 – 29.11.2026
+- Kein Flackern mehr: Karten der Hand werden wiederverwendet statt bei jedem Zug neu aufgebaut (Cover laden nicht neu), neue Karten gleiten herein.
+- Nichts überlappt mehr: Größen richten sich nach Breite und Höhe, Punkte als Zeile unter den Gegnern, Infos zur gewählten Karte an Stelle der Statuszeile, Karte auf dem Teller in voller Höhe.
+- Neue Stufe „Schwer“: verdeckt, starke Gegner, die kaum vergessen und schneller erwischen.
+- Gegner spielen ruhiger (überlegen 1–2 s, Karten wirken kurz nach).
+- Logo oben wie in den anderen Spielen, „So geht’s“ nur noch oben (auch im Spiel).
+
 ## 0.4.0 – 29.11.2026
 - Eigene Karten durchwischen (Finger) oder mit der Maus überfahren: die Karte darunter hebt sich, die Nachbarn rücken weich zur Seite.
 - Gewählte Karte groß und gerade, Titel und Interpret darüber gut lesbar (bei Aktionskarten, was sie tun); Knopf „Ablegen“.

@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -198,25 +198,25 @@ function renderTarget() {
 // ---------- Hand: Fächer, Durchwischen (Finger/Maus), gewählte Karte groß ----------
 let focus = null, drag = null, baseXs = [];
 function layoutHand() {
-  const hand = $('#hand'), cards = [...hand.children], n = cards.length; if (!n) { $('#selInfo').classList.add('hidden'); return; }
+  const hand = $('#hand'), cards = [...hand.children], n = cards.length; if (!n) { $('#selInfo').classList.add('hidden'); $('#status').classList.remove('hidden'); return; }
   const W = hand.clientWidth, cw = cards[0].offsetWidth, ch = cw * 1.5;
   // Platz für die äußeren Karten einrechnen: Drehung um einen Punkt unter der Karte schiebt sie nach außen
   const step = Math.min(3.5, 24 / n), mid = (n - 1) / 2, tilt = Math.sin(step * mid * Math.PI / 180) * ch * 1.15;
   const room = Math.max(0, W - cw - 2 * tilt - 6), sp = n > 1 ? Math.max(6, Math.min(cw * .7, room / (n - 1))) : 0;
-  const si = cards.findIndex(c => +c.dataset.id === sel);
+  const si = G.turn === ME ? cards.findIndex(c => +c.dataset.id === sel) : -1;
   const f = focus != null ? focus : si >= 0 ? si : null;
   // um die angetippte/überfahrene Karte Platz schaffen, damit man sie ganz sieht – Nachbarn rücken weich zur Seite
   const gap = f == null ? 0 : Math.max(0, cw * .66 - sp);
   baseXs = cards.map((c, i) => (i - mid) * sp);   // Ruhelage – danach wird getroffen, sonst „klebt“ die Auswahl beim Wischen
   let xs = cards.map((c, i) => (i - mid) * sp + (f == null ? 0 : Math.sign(i - f) * gap * Math.min(1, Math.abs(i - f) * .9)));
-  const mx = Math.max(...xs.map(Math.abs), 1), lim = room / 2 + (n > 1 ? sp * .4 : 0);
+  const mx = Math.max(...xs.map(Math.abs), 1), lim = room / 2;
   if (mx > lim) xs = xs.map(x => x * lim / mx);
   const flickY = drag && drag.flick ? Math.min(0, drag.dy) : 0;
   cards.forEach((c, i) => {
     const k = i - mid, d = f == null ? 9 : Math.abs(i - f), isSel = i === si, isF = i === f;
     let y = Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n), r = k * step, sc = 1;
     if (focus != null) { y -= Math.max(0, 1 - d / 2.2) * 16; sc = 1 + Math.max(0, 1 - d / 1.6) * .07; if (isF) r *= .4; }
-    if (isSel) { y = -30; r = 0; sc = 1.18; }
+    if (isSel) { y = -20; r = 0; sc = 1.1; }
     if (isF && flickY) { y += flickY * .85; r = 0; sc = Math.max(sc, 1.12); }
     c.style.transform = `translate(${xs[i]}px,${y}px) rotate(${r}deg) scale(${sc})`;
     c.style.zIndex = isSel || isF ? 200 : i + 1;
@@ -228,9 +228,8 @@ function layoutHand() {
     const c = G.players[ME].hand.find(x => x.id === sel);
     info.innerHTML = c.k === 'act' ? `<b>${esc(tx(ACT[c.type][1]))}</b><span>${esc(actHelp(c))}</span>`
       : `<b>${esc(c.t)}</b><span>${esc(c.a)}${isHidden(c) ? '' : ` · ${c.y} · ${esc(tx(GENRE[c.g] || c.g))}`}</span>`;
-    info.style.setProperty('--x', Math.max(-W / 2 + 90, Math.min(W / 2 - 90, xs[si])) + 'px');
-    info.classList.remove('hidden');
-  } else info.classList.add('hidden');
+    info.classList.remove('hidden'); $('#status').classList.add('hidden');
+  } else { info.classList.add('hidden'); $('#status').classList.remove('hidden'); }
 }
 const actHelp = c => ({ rewind: tx('Richtung dreht sich'), pause: tx('Der Nächste setzt aus'), plus2: tx('Der Nächste zieht 2'),
   feature: tx('Gleich noch eine Karte'), remix: tx('Du wünschst ein Jahrzehnt'), mixtape: tx('Danach passt alles') })[c.type];
@@ -242,12 +241,29 @@ function handIndexAt(x) {
 }
 function setFocus(i) { if (i === focus) return; focus = i; if (i != null) Sfx.tick(); layoutHand(); }
 function renderHand() {
-  const me = G.players[ME], myTurn = G.turn === ME && G.winner == null && !busy;
-  const order = c => c.k === 'act' ? 1e5 + (c.dec || 9999) + Object.keys(ACT).indexOf(c.type) : G.level === 'easy' || !isHidden(c) ? (G.level === 'easy' ? c.dec * 10 + Object.keys(GENRE).indexOf(c.g) : 0) : 0;
+  const me = G.players[ME], myTurn = G.turn === ME && G.winner == null && !busy, hand = $('#hand');
+  const order = c => c.k === 'act' ? 1e5 + (c.dec || 9999) + Object.keys(ACT).indexOf(c.type) : G.level === 'easy' ? c.dec * 10 + Object.keys(GENRE).indexOf(c.g) : 0;
   const shown = me.hand.map((c, i) => [c, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(x => x[0]);
-  $('#hand').innerHTML = shown.map(c => cardHTML(c, { hidden: isHidden(c), cls: G.level === 'easy' && myTurn && Encore.fits(G, c) ? 'fits-hint' : '' })).join('');
-  [...$('#hand').children].forEach(c => { c.setAttribute('role', 'button'); c.tabIndex = 0; if (+c.dataset.id === sel) c.classList.add('sel'); });
-  $('#hand').classList.toggle('wait', !myTurn);
+  // vorhandene Karten wiederverwenden (sonst laden die Cover neu und die Hand flackert bei jedem Zug)
+  const old = new Map([...hand.children].map(n => [n.dataset.id + ':' + n.dataset.h, n]));
+  const nodes = shown.map(c => {
+    const h = isHidden(c) ? 1 : 0, key = c.id + ':' + h;
+    let n = old.get(key);
+    if (n) old.delete(key);
+    else {
+      n = el(cardHTML(c, { hidden: !!h })); n.dataset.h = h; n.setAttribute('role', 'button'); n.tabIndex = 0;
+      n.style.transform = 'translate(0px,40px) scale(.9)';   // neue Karte gleitet von unten herein
+    }
+    n.classList.toggle('fits-hint', G.level === 'easy' && myTurn && Encore.fits(G, c));
+    n.classList.toggle('sel', c.id === sel);
+    n.classList.remove('nope'); n.style.visibility = '';
+    return n;
+  });
+  for (const n of old.values()) n.remove();
+  nodes.forEach((n, i) => { if (hand.children[i] !== n) hand.insertBefore(n, hand.children[i] || null); });
+  void hand.offsetWidth;   // Startlage neuer Karten übernehmen, damit sie weich hineingleiten
+  hand.classList.toggle('wait', !myTurn);
+  if (sel != null && !me.hand.some(c => c.id === sel)) sel = null;
   layoutHand();
 }
 function renderBar() {
@@ -264,7 +280,7 @@ function renderBar() {
   b.classList.toggle('ghost', canPlay);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
-  $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · {p} Punkte', { n: match.round, p: match.totals[ME] }) : '';
+  $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · du hast {p} von {g} Punkten', { n: match.round, p: match.totals[ME], g: GOAL }) : '';
 }
 function renderAll() { renderOpps(); renderTarget(); renderHand(); renderBar(); }
 function status(html) { $('#status').innerHTML = html; }
@@ -294,7 +310,7 @@ async function startMatch() {
 }
 function newRound() {
   match.round++;
-  const bot = opt.level === 'easy' ? 'easy' : 'normal';
+  const bot = opt.level === 'easy' ? 'easy' : opt.level === 'hard' ? 'hard' : 'normal';
   const spare = ['🎷', '🎺', '🥁'].filter(e => e !== match.me.emoji);   // kein Gegner mit demselben Avatar wie du
   const players = [{ name: match.me.name, emoji: match.me.emoji, bot: null },
     ...BOTS.slice(0, opt.opps).map(([name, emoji], i) => ({ name, emoji: emoji === match.me.emoji ? spare[i] : emoji, bot }))];
@@ -303,7 +319,6 @@ function newRound() {
   G.turn = (match.round - 1) % players.length;
   busy = false; sel = null; preCalled = false; clearTimeout(catchTimer); gen++;
   document.body.classList.add('playing'); $('#home').classList.add('hidden'); $('#table').classList.remove('hidden'); $('#btnQuit').classList.remove('hidden');
-  $('#btnRules').classList.add('hidden');
   hidePickers(); renderTop(true); renderAll();
   status(G.turn === ME ? (match.round === 1 ? tx('Du fängst an – wisch über deine Karten, nach oben schieben legt ab.') : tx('Du fängst an – tipp eine Karte an.')) : tx('{name} fängt an.', { name: G.players[G.turn].name }));
   Music.play(Encore.top(G));
@@ -311,7 +326,7 @@ function newRound() {
 }
 function goHome() {
   gen++; G = null; busy = false; clearTimeout(catchTimer); Music.stop(); hidePickers();
-  document.body.classList.remove('playing'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#btnQuit').classList.add('hidden'); $('#btnRules').classList.remove('hidden');
+  document.body.classList.remove('playing'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#btnQuit').classList.add('hidden');
   renderHome();
 }
 /** Startseite: drei echte Karten als Fächer (Remix, ein großer Hit, +2) */
@@ -471,7 +486,7 @@ function armCatch() {
     Sfx.bad(); toast(tx('{name}: „Erwischt!“ – du hast „Zugabe!“ vergessen. +2', { name: who.name }), 3000);
     await drawAnim(ME, d.length);
     if (G.winner != null) endRound();
-  }, 3000);
+  }, G.level === 'hard' ? 2000 : 3000);
 }
 
 // ---------- Computer-Gegner ----------
@@ -482,7 +497,7 @@ async function runBots() {
     while (G && my === gen && G.winner == null && G.turn !== ME) {
       renderOpps(); renderBar(); renderHand();
       status(esc(tx('{name} ist dran …', { name: G.players[G.turn].name })));
-      await sleep(G.players.length > 3 ? 600 : 750);   // mit mehr Gegnern etwas flotter
+      await sleep(1150 + G.R() * 550);   // ruhig „überlegen“ – wie ein Mensch, nicht gleichmäßig
       if (my !== gen) return;
       await botStep();
     }
@@ -510,11 +525,11 @@ async function botStep() {
       status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
       renderOpps(); showEffects(r.effects, pid);
       if (p.hand.length === 1) {   // Zugabe rufen – manchmal vergessen sie es
-        if (G.R() < (p.bot === 'easy' ? .25 : .15)) p.forgot = true;
+        if (G.R() < ({ easy: .25, normal: .15, hard: .05 })[p.bot]) p.forgot = true;
         else { Encore.callEncore(G, pid); Sfx.encore(); chipSay(pid, tx('Zugabe!'), 'enc'); }
       }
       if (r.won) return;
-      renderAll(); await sleep(300);
+      renderAll(); await sleep(r.effects?.length ? 1100 : 750);   // Karte erst wirken lassen
     } else {
       Sfx.bad();
       const wrong = el(cardHTML(c, { cls: 'bad' })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(-8deg) translate(-10px,6px)';
@@ -530,10 +545,11 @@ async function botStep() {
     Encore.draw(G, pid);
     if (pend) { status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend }))); chipSay(pid, '+' + pend, 'warn'); }
     await drawAnim(pid, p.hand.length - before);
+    await sleep(350);
   } else {
     Encore.pass(G, pid);
     status(esc(tx('{name} passt', { name: p.name })));
-    await sleep(150);
+    await sleep(600);
   }
 }
 
@@ -635,7 +651,7 @@ $('#endAgain').onclick = () => { $('#endDlg').close(); if (match.over) { match.r
 $('#endHome').onclick = () => { $('#endDlg').close(); goHome(); };
 $('#endDlg').oncancel = e => e.preventDefault();
 const openRules = () => $('#rulesDlg').showModal();
-$('#btnRules').onclick = openRules; $('#btnRules2').onclick = openRules;
+$('#btnRules').onclick = openRules;
 $('#rulesDlg [data-close]').onclick = () => $('#rulesDlg').close();
 $('#btnMusic').onclick = () => { opt.music = !opt.music; LS.set('music', opt.music); updMusicBtn(); if (!opt.music) Music.stop(); else if (G) Music.play([...G.pile].reverse().find(c => c.k === 'song')); };
 addEventListener('resize', () => { if (G) layoutHand(); });
