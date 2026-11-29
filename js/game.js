@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -115,7 +115,8 @@ function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
       <div class="sym">${sym}</div><div class="an">${esc(tx(name))}</div>
       <div class="band"><b>${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</b></div></div>`;
   }
-  return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}">
+  const label = hidden ? `${c.t} – ${c.a}` : `${c.t} – ${c.a}, ${c.y}, ${tx(GENRE[c.g] || c.g)}`;
+  return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(label)}">
     <div class="cv"><img src="${coverUrl(c.c)}" alt="" draggable="false" onerror="this.remove()"></div>
     <div class="ti">${esc(c.t)}</div><div class="ar">${esc(c.a)}</div>
     ${hidden ? '<div class="band hid"><b>? ? ? ?</b><span>?</span></div>' : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
@@ -146,14 +147,33 @@ async function flipTo(node, html) {
 }
 
 // ---------- Anzeige ----------
+const miniFan = n => `<span class="fan">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i - (Math.min(n, 8) - 1) / 2}"></i>`).join('')}</span>`;
 function renderOpps() {
-  $('#opps').innerHTML = G.players.filter(p => p.id !== ME).map(p => `
-    <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''}" data-pid="${p.id}">
+  const dir = `<div class="dir ${G.dir < 0 ? 'rev' : ''}" title="${esc(tx('Spielrichtung'))}" aria-label="${esc(tx('Spielrichtung'))}"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></svg></div>`;
+  $('#opps').innerHTML = dir + G.players.filter(p => p.id !== ME).map(p => `
+    <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''}" data-pid="${p.id}" aria-label="${esc(tx('{name}: {n} Karten', { name: p.name, n: p.hand.length }))}">
       <div class="av">${p.emoji}</div><div><div class="nm">${esc(p.name)}</div>
-      <div class="cnt"><i></i>${p.hand.length}</div></div>
-      ${p.hand.length === 1 && p.called ? `<div class="bubble">${esc(tx('Zugabe!'))}</div>` : ''}
+      <div class="cnt">${miniFan(p.hand.length)}<span>${p.hand.length}</span></div></div>
+      ${p.hand.length === 1 && p.called ? `<div class="star" title="${esc(tx('Zugabe!'))}">★</div>` : ''}
       ${p.forgot && p.hand.length === 1 && !p.called ? `<button class="catch" data-catch="${p.id}">${esc(tx('Erwischt!'))}</button>` : ''}
     </div>`).join('');
+}
+/** kurze Sprechblase am Gegner (Pause, +2, Zugabe …) */
+function chipSay(pid, text, cls = '') {
+  if (pid === ME) return;
+  const o = $(`.opp[data-pid="${pid}"]`); if (!o) return;
+  // eigene Ebene über dem Tisch – die Gegner-Leiste wird oft neu gezeichnet
+  const r = o.getBoundingClientRect(), b = el(`<div class="say ${cls}">${esc(text)}</div>`);
+  b.style.left = r.left + r.width / 2 + 'px'; b.style.top = r.bottom + 4 + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 1700);
+}
+/** Effekte einer Aktionskarte am betroffenen Gegner zeigen */
+function showEffects(effects, pid) {
+  for (const e of effects || []) {
+    if (e === 'pause') chipSay(Encore.next(G, pid), tx('setzt aus'), 'warn');
+    if (e === 'plus2') chipSay(G.turn, '+' + G.pendingDraw, 'warn');
+  }
+  if ((effects || []).includes('rewind')) { const d = $('#opps .dir'); d?.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
 }
 function renderTop(anim = false) {
   const t = Encore.top(G), r = ((t.id * 37) % 15) - 7;
@@ -176,7 +196,9 @@ function renderTarget() {
 function layoutHand() {
   const cards = [...$('#hand').children], n = cards.length; if (!n) return;
   const W = $('#hand').clientWidth, cw = cards[0].offsetWidth;
-  const sp = n > 1 ? Math.min(cw * .7, (W - cw * 1.4) / (n - 1)) : 0, step = Math.min(4, 28 / n), mid = (n - 1) / 2;
+  // Platz für die äußeren Karten einrechnen: Drehung um einen Punkt unter der Karte schiebt sie nach außen
+  const step = Math.min(3.5, 24 / n), mid = (n - 1) / 2, ch = cw * 1.5, tilt = Math.sin(step * mid * Math.PI / 180) * ch * 1.15;
+  const sp = n > 1 ? Math.max(8, Math.min(cw * .7, (W - cw - 2 * tilt - 6) / (n - 1))) : 0;
   cards.forEach((c, i) => {
     const k = i - mid, up = +c.dataset.id === sel ? -28 : 0;
     c.style.transform = `translate(${k * sp}px,${Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n) + up}px) rotate(${k * step}deg)`;
@@ -185,7 +207,9 @@ function layoutHand() {
 }
 function renderHand() {
   const me = G.players[ME], myTurn = G.turn === ME && G.winner == null && !busy;
-  $('#hand').innerHTML = me.hand.map(c => cardHTML(c, { hidden: isHidden(c), cls: G.level === 'easy' && myTurn && Encore.fits(G, c) ? 'fits-hint' : '' })).join('');
+  const order = c => c.k === 'act' ? 1e5 + (c.dec || 9999) + Object.keys(ACT).indexOf(c.type) : G.level === 'easy' || !isHidden(c) ? (G.level === 'easy' ? c.dec * 10 + Object.keys(GENRE).indexOf(c.g) : 0) : 0;
+  const shown = me.hand.map((c, i) => [c, i]).sort((a, b) => order(a[0]) - order(b[0]) || a[1] - b[1]).map(x => x[0]);
+  $('#hand').innerHTML = shown.map(c => cardHTML(c, { hidden: isHidden(c), cls: G.level === 'easy' && myTurn && Encore.fits(G, c) ? 'fits-hint' : '' })).join('');
   [...$('#hand').children].forEach(c => { c.setAttribute('role', 'button'); c.tabIndex = 0; if (+c.dataset.id === sel) c.classList.add('sel'); });
   $('#hand').classList.toggle('wait', !myTurn);
   layoutHand();
@@ -323,6 +347,7 @@ async function doPlay(id, reason, wish) {
     preCalled = false;
     const what = c.k === 'song' && G.level !== 'easy' ? `<span class="good">${esc(tx('Richtig!'))}</span> ${esc(c.y)} · ${esc(tx(GENRE[c.g]))}` : '';
     status([what, ...(r.effects || []).map(e => esc(fx(e, ME)))].filter(Boolean).join(' · ') || '&nbsp;');
+    renderOpps(); showEffects(r.effects, ME);
     if (r.won) return endRound();
   } else {
     // falsch: Karte zeigt sich kurz, kommt zurück + 2 Strafkarten
@@ -418,7 +443,7 @@ async function runBots() {
     while (G && my === gen && G.winner == null && G.turn !== ME) {
       renderOpps(); renderBar(); renderHand();
       status(esc(tx('{name} ist dran …', { name: G.players[G.turn].name })));
-      await sleep(900);
+      await sleep(G.players.length > 3 ? 600 : 750);   // mit mehr Gegnern etwas flotter
       if (my !== gen) return;
       await botStep();
     }
@@ -444,9 +469,10 @@ async function botStep() {
       renderTop(); land(c);
       const what = c.k === 'song' ? `<b>${esc(p.name)}</b>: ${esc(c.t)} – ${esc(c.a)}` : `<b>${esc(p.name)}</b>: ${esc(tx(ACT[c.type][1]))}`;
       status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
+      renderOpps(); showEffects(r.effects, pid);
       if (p.hand.length === 1) {   // Zugabe rufen – manchmal vergessen sie es
         if (G.R() < (p.bot === 'easy' ? .25 : .15)) p.forgot = true;
-        else { Encore.callEncore(G, pid); Sfx.encore(); }
+        else { Encore.callEncore(G, pid); Sfx.encore(); chipSay(pid, tx('Zugabe!'), 'enc'); }
       }
       if (r.won) return;
       renderAll(); await sleep(300);
@@ -463,31 +489,39 @@ async function botStep() {
   } else if (m.type === 'draw') {
     const before = p.hand.length, pend = G.pendingDraw;
     Encore.draw(G, pid);
-    if (pend) status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend })));
+    if (pend) { status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend }))); chipSay(pid, '+' + pend, 'warn'); }
     await drawAnim(pid, p.hand.length - before);
   } else {
     Encore.pass(G, pid);
     status(esc(tx('{name} passt', { name: p.name })));
-    await sleep(250);
+    await sleep(150);
   }
 }
 
 // ---------- Rundenende ----------
+const GOAL = 100;   // Spiel bis 100 Punkte (Konzept)
 async function endRound() {
+  if (!G || G.ended) return; G.ended = true;
   busy = true; clearTimeout(catchTimer); hidePickers();
   const my = gen;
   renderAll(); await sleep(700); if (my !== gen) return;
   const w = G.winner, pts = G.roundPoints || 0;
   match.totals[w] += pts;
-  const iWon = w === ME;
+  const iWon = w === ME, over = match.totals[w] >= GOAL;
+  match.over = over;
   iWon ? Sfx.win() : Sfx.lose();
   $('#endEmoji').textContent = iWon ? '🏆' : G.players[w].emoji;
-  $('#endTitle').textContent = iWon ? tx('Zugabe! Du gewinnst die Runde.') : tx('{name} gewinnt die Runde.', { name: G.players[w].name });
+  $('#endTitle').textContent = over ? (iWon ? tx('Du gewinnst das Spiel!') : tx('{name} gewinnt das Spiel.', { name: G.players[w].name }))
+    : iWon ? tx('Zugabe! Du gewinnst die Runde.') : tx('{name} gewinnt die Runde.', { name: G.players[w].name });
+  $('#endAgain').textContent = over ? tx('Neues Spiel') : tx('Nächste Runde');
+  $('#endGoal').textContent = over ? '' : tx('Gespielt wird bis {n} Punkte.', { n: GOAL });
   const right = G.log.filter(l => l.pid === ME && l.card.k === 'song' && G.level !== 'easy');
   $('#endText').textContent = [G.dry ? tx('Der Stapel ist leer – die wenigsten Karten gewinnen.') : '', tx('+{n} Punkte aus den Karten der anderen.', { n: pts }),
     right.length ? tx('Richtig eingeordnet: {r} von {n}', { r: right.filter(l => l.ok).length, n: right.length }) : ''].filter(Boolean).join(' ');
   $('#endList').innerHTML = G.players.map(p => ({ p, t: match.totals[p.id] })).sort((a, b) => b.t - a.t).map(({ p, t }) =>
-    `<div class="${p.id === w ? 'win' : ''}"><span>${p.emoji}</span><span>${esc(p.id === ME ? tx('Du') : p.name)}<br><small>${esc(tx('{n} Karten übrig', { n: p.hand.length }))}</small></span><b>${t}</b></div>`).join('');
+    `<div class="${p.id === w ? 'win' : ''}"><span class="em">${p.emoji}</span><span class="who">${esc(p.id === ME ? tx('Du') : p.name)}
+      <small>${p.id === w ? esc(tx('+{n} Punkte', { n: pts })) : esc(tx('{n} Karten übrig', { n: p.hand.length }))}</small>
+      <i class="goal"><i style="width:${Math.min(100, t / GOAL * 100)}%"></i></i></span><b>${t}</b></div>`).join('');
   $('#endDlg').showModal();
 }
 
@@ -524,7 +558,7 @@ $('#opps').onclick = async e => {
   await drawAnim(pid, d.length);
 };
 $('#btnQuit').onclick = async () => { if (await ask(tx('Die Runde endet, die Punkte gehen verloren.'), tx('Beenden'), { title: tx('Spiel beenden?') })) goHome(); };
-$('#endAgain').onclick = () => { $('#endDlg').close(); newRound(); };
+$('#endAgain').onclick = () => { $('#endDlg').close(); if (match.over) { match.round = 0; match.totals.fill(0); match.over = false; } newRound(); };
 $('#endHome').onclick = () => { $('#endDlg').close(); goHome(); };
 $('#endDlg').oncancel = e => e.preventDefault();
 const openRules = () => $('#rulesDlg').showModal();

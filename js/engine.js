@@ -174,7 +174,8 @@ const Encore = (() => {
 
   function finishRound(s, pid) {
     s.winner = pid;
-    const pts = s.players.reduce((n, p) => n + p.hand.reduce((m, c) => m + POINTS(c), 0), 0);
+    // Punkte = Restkarten der anderen (endet die Runde am leeren Stapel, zählen die eigenen Restkarten nicht)
+    const pts = s.players.reduce((n, p) => p.id === pid ? n : n + p.hand.reduce((m, c) => m + POINTS(c), 0), 0);
     s.players[pid].points += pts;
     s.roundPoints = pts;
   }
