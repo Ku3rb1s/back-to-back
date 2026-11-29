@@ -10,7 +10,7 @@
    Hausregeln (rules, alle wählbar): stack – +2/+4 mit eigener +2/+4 weitergeben (Standard an) · drawUntil – ziehen, bis eine Karte passt
             · pauseCounter – Pause mit eigener Pause weitergeben · mashup – zusätzlich zwei „Mashup +4“ (passt immer, Nächster zieht 4)
    Stapel leer: die Runde endet, wer am wenigsten Karten hat, gewinnt (kein Neumischen – so bleibt eine Runde kurz).
-   Wissen:  Auf „Normal“ ist Jahr und Genre der eigenen Song-Karten verdeckt. Man legt mit einem Grund ab („Jahrzehnt“, „Genre“,
+   Wissen:  Auf „Normal“ ist das Jahr der eigenen Song-Karten verdeckt, auf „Schwer“ auch das Genre. Man legt mit einem Grund ab („Jahrzehnt“, „Genre“,
             „Interpret“); stimmt der Grund nicht, kommt die Karte zurück und es gibt 2 Strafkarten. */
 const Encore = (() => {
   // ---------- Zufall (mulberry32, wie in On Tour) ----------
@@ -210,11 +210,13 @@ const Encore = (() => {
   }
   /** Was der Gegner über eine eigene Karte glaubt (Jahrzehnt/Genre – wenn er es nicht weiß, eine ungefähre Schätzung: oft das richtige Jahrzehnt, sonst eins daneben) */
   function belief(s, p, c) {
-    if (c.k !== 'song' || s.level === 'easy' || s.seen[p.id]?.[c.id] || knows(s, p, c)) return { ...c, sure: true };
+    if (c.k !== 'song' || s.level === 'easy' || s.seen[p.id]?.[c.id] || knows(s, p, c)) return { ...c, sure: true, sureG: true };
     const r = rng(s.seed + c.id * 7 + p.id * 13);
     const off = r() < .45 ? 0 : r() < .5 ? -10 : 10;
+    // „Normal“: nur das Jahr ist verdeckt, das Genre sieht man · „Schwer“: beides verdeckt
+    if (s.level !== 'hard') return { ...c, dec: c.dec + off, sure: false, sureG: true };
     const g = r() < .5 ? c.g : ['pop', 'rock', 'hiphop', 'dance', 'rnb'][Math.floor(r() * 5)];
-    return { ...c, dec: c.dec + off, g };
+    return { ...c, dec: c.dec + off, g, sure: false, sureG: false };
   }
   /** Zug des Gegners → { type:'play', cardId, reason, wish } | { type:'draw' } | { type:'pass' } */
   function botMove(s) {
@@ -234,7 +236,7 @@ const Encore = (() => {
       else if (T.g && b.g === T.g) reason = 'genre';
       if (!reason) continue;
       // nicht sicher (Jahrzehnt/Genre nur geschätzt): wie ein vorsichtiger Mensch nur manchmal riskieren
-      const guess = (reason === 'dec' || reason === 'genre') && !b.sure;
+      const guess = (reason === 'dec' && !b.sure) || (reason === 'genre' && !b.sureG);
       // Gewichtung: Songs vor Aktionen, Wilde zuletzt; +2 / Pause gern gegen einen Gegner mit wenigen Karten
       let w = c.k === 'song' ? 10 : 6;
       if (c.k === 'act' && WILD.has(c.type)) w = 2;

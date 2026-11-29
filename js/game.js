@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -106,7 +106,9 @@ const Music = (() => {
 })();
 
 // ---------- Karten ----------
+// verdeckt: „Normal“ nur das Jahr, „Schwer“ Jahr und Genre (bis die Karte einmal aufgedeckt wurde)
 const isHidden = c => G && G.level !== 'easy' && c.k === 'song' && !G.seen[ME]?.[c.id];
+const genreHidden = c => isHidden(c) && G.level === 'hard';
 // Symbole der Aktionskarten (Linien wie die übrigen Symbole der Jukebox)
 const ICON = {
   rewind: '<path d="M11.5 6 4.5 12l7 6zM20 6l-7 6 7 6z" fill="#fff"/>',
@@ -116,21 +118,23 @@ const ICON = {
   mixtape: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6.5 18.5l1.4-3h8.2l1.4 3"/>',
 };
 function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
-  if (back) return `<div class="card back ${cls}"><div class="bk"><i></i></div></div>`;
+  if (back) return `<div class="card back ${cls}"><div class="bk"><i></i><span class="wm">ENCORE</span></div></div>`;
   if (c.k === 'act') {
     const name = ACT[c.type][1], wild = !c.dec;
     const plus = Encore.DRAWS[c.type];
     const sym = plus ? `<span class="plus">+${plus}</span>` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`;
     return `<div class="card act ${wild ? 'wild' : ''} ${cls}" data-id="${c.id}" style="${wild ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(tx(name))}">
       <div class="ix">${plus ? '+' + plus : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`}</div>
-      <div class="sym">${sym}</div><div class="an">${esc(tx(SHORT[c.type] || name))}</div>
+      <div class="sym"><span class="rec"><span class="lab">${sym}</span></span></div>
+      ${wild ? `<div class="jk">${esc(tx('Joker'))}</div>` : ''}<div class="an">${esc(tx(SHORT[c.type] || name))}</div>
       <div class="band"><b>${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</b></div></div>`;
   }
-  const label = hidden ? `${c.t} – ${c.a}` : `${c.t} – ${c.a}, ${c.y}, ${tx(GENRE[c.g] || c.g)}`;
+  const hideG = hidden && (!G || G.level === 'hard');
+  const label = hidden ? `${c.t} – ${c.a}${hideG ? '' : ', ' + tx(GENRE[c.g] || c.g)}` : `${c.t} – ${c.a}, ${c.y}, ${tx(GENRE[c.g] || c.g)}`;
   return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(label)}">
     <div class="cv"><img src="${coverUrl(c.c)}" alt="" draggable="false" onerror="this.remove()"></div>
     <div class="ti">${esc(c.t)}</div><div class="ar">${esc(c.a)}</div>
-    ${hidden ? '<div class="band hid"><b>? ? ? ?</b><span>?</span></div>' : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
+    ${hidden ? `<div class="band hid"><b>? ? ? ?</b><span class="${hideG ? '' : 'g'}">${hideG ? '?' : esc(tx(GENRE[c.g] || c.g))}</span></div>` : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
 }
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -236,15 +240,16 @@ function layoutHand() {
   let xs = cards.map((c, i) => (i - mid) * sp + (f == null ? 0 : Math.sign(i - f) * gap * Math.min(1, Math.abs(i - f) * .9)));
   const mx = Math.max(...xs.map(Math.abs), 1), lim = room / 2;
   if (mx > lim) xs = xs.map(x => x * lim / mx);
-  const flickY = drag && drag.flick ? Math.min(0, drag.dy) : 0;
+  const carry = drag && drag.carry ? drag : null;   // Karte hängt am Finger/an der Maus
   cards.forEach((c, i) => {
     const k = i - mid, d = f == null ? 9 : Math.abs(i - f), isSel = i === si, isF = i === f;
     let y = Math.abs(k) * Math.abs(k) * .5 * Math.min(1, 8 / n), r = k * step, sc = 1;
     if (focus != null) { y -= Math.max(0, 1 - d / 2.2) * 16; sc = 1 + Math.max(0, 1 - d / 1.6) * .07; if (isF) r *= .4; }
     if (isSel) { y = -20; r = 0; sc = 1.1; }
-    if (isF && flickY) { y += flickY * .85; r = 0; sc = Math.max(sc, 1.12); }
+    if (carry && i === carry.idx) { xs[i] += carry.dx; y += carry.dy; r = Math.max(-12, Math.min(12, carry.dx * .05)); sc = 1.14; }
     c.style.transform = `translate(${xs[i]}px,${y}px) rotate(${r}deg) scale(${sc})`;
-    c.style.zIndex = isSel || isF ? 200 : i + 1;
+    c.style.zIndex = carry && i === carry.idx ? 300 : isSel || isF ? 200 : i + 1;
+    c.classList.toggle('carry', !!(carry && i === carry.idx));
     c.classList.toggle('foc', isF);
   });
   // Titel der gewählten Karte gut lesbar über der Hand
@@ -252,7 +257,7 @@ function layoutHand() {
   if (si >= 0) {
     const c = G.players[ME].hand.find(x => x.id === sel);
     info.innerHTML = c.k === 'act' ? `<b>${esc(tx(ACT[c.type][1]))}</b><span>${esc(actHelp(c))}</span>`
-      : `<b>${esc(c.t)}</b><span>${esc(c.a)}${isHidden(c) ? '' : ` · ${c.y} · ${esc(tx(GENRE[c.g] || c.g))}`}</span>`;
+      : `<b>${esc(c.t)}</b><span>${esc(c.a)}${isHidden(c) ? (genreHidden(c) ? '' : ` · ${esc(tx(GENRE[c.g] || c.g))}`) : ` · ${c.y} · ${esc(tx(GENRE[c.g] || c.g))}`}</span>`;
     info.classList.remove('hidden'); $('#status').classList.add('hidden');
   } else { info.classList.add('hidden'); $('#status').classList.remove('hidden'); }
 }
@@ -361,7 +366,7 @@ function goHome() {
 /** Startseite: drei echte Karten als Fächer (Remix, ein großer Hit, +2) */
 function renderHeroCards() {
   if (!CARDS || $('.hero-cards .card')) return;
-  const hit = CARDS.find(c => /bohemian rhapsody/i.test(c.t)) || CARDS[0];
+  const hit = CARDS.find(c => /michael jackson/i.test(c.a) && /^bad$/i.test(c.t)) || CARDS.find(c => /michael jackson/i.test(c.a)) || CARDS[0];
   $('.hero-cards').innerHTML = [cardHTML({ k: 'act', type: 'remix', dec: null, id: 0 }), cardHTML({ ...hit, k: 'song', dec: Encore.decOf(hit.y), id: 0 }),
     cardHTML({ k: 'act', type: 'plus2', dec: 1980, id: 0 })].join('');
 }
@@ -402,15 +407,18 @@ function tryPlay(id) {
     if (c.k === 'act' && c.type === 'remix') return pickDecade(id);
     return doPlay(id, real[0]);
   }
-  pickReason(id, T);
+  // Was man sieht, gilt ohne Risiko: gleicher Interpret immer, gleiches Genre auf „Normal“
+  if (T.a && Encore.artistKey(c.a) === T.a) return doPlay(id, 'artist');
+  if (!genreHidden(c) && T.g && c.g === T.g) return doPlay(id, 'genre');
+  pickReason(id, T, c);
 }
-function pickReason(id, T) {
-  const art = [...G.pile].reverse().find(c => c.k === 'song').a;
+/** Nur, was man nicht sieht, muss man behaupten: Jahrzehnt (und auf „Schwer“ das Genre) */
+function pickReason(id, T, c) {
   const opts = [['dec', tx('Gleiches Jahrzehnt'), decName(T.dec), T.dec]];
-  if (T.g) opts.push(['genre', tx('Gleiches Genre'), tx(GENRE[T.g] || T.g)]);
-  if (T.a) opts.push(['artist', tx('Gleicher Interpret'), art]);
-  $('#reasonBtns').innerHTML = opts.map(([r, l, v, d]) => `<button data-reason="${r}">${esc(l)}<small>${d ? `<i style="--dc:var(--d${d});display:inline-block;margin-right:6px;vertical-align:-1px"></i>` : ''}${esc(v)}</small></button>`).join('');
-  const c = G.players[ME].hand.find(x => x.id === id); $('#reasonCard').textContent = `${c.t} – ${c.a}`;
+  if (T.g && genreHidden(c)) opts.push(['genre', tx('Gleiches Genre'), tx(GENRE[T.g] || T.g)]);
+  $('#reasonTitle').textContent = opts.length > 1 ? tx('Warum passt es?') : tx('Passt das Jahrzehnt?');
+  $('#reasonBtns').innerHTML = opts.map(([r, l, v, d]) => `<button data-reason="${r}">${esc(opts.length > 1 ? l : tx('Ja, ablegen'))}<small>${d ? `<i style="--dc:var(--d${d});display:inline-block;margin-right:6px;vertical-align:-1px"></i>` : ''}${esc(v)}</small></button>`).join('');
+  $('#reasonCard').textContent = `${c.t} – ${c.a}`;
   $('#reasonPick').dataset.id = id; $('#decPick').classList.add('hidden'); $('#reasonPick').classList.remove('hidden');
 }
 function pickDecade(id) {
@@ -674,31 +682,48 @@ $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (
 $('#house').onchange = e => { const i = e.target.closest('[data-rule]'); if (!i) return; opt.rules = { ...opt.rules, [i.dataset.rule]: i.checked }; LS.set('rules', opt.rules); Sfx.tap(); renderHouse(); };
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
 $('#btnStart').onclick = () => startMatch().catch(err => { console.error(err); toast(tx('Karten konnten nicht geladen werden')); });
-// Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern, nach oben wischen = ablegen
+// Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern,
+// gewählte Karte (oder eine nach oben geschobene) hängt am Finger und wird auf dem Teller abgelegt
 (() => {
   const hand = $('#hand'), ids = () => [...hand.children].map(c => +c.dataset.id);
+  const overTable = (x, y) => { const r = $('#tt').getBoundingClientRect(), b = $('.board').getBoundingClientRect(); return y < b.bottom - 10 && x > b.left && x < b.right || (x > r.left && x < r.right && y > r.top && y < r.bottom); };
+  const dropHint = on => $('#tt').classList.toggle('drop', on);
   hand.addEventListener('pointerdown', e => {
     if (!G || !hand.children.length || e.button > 0) return;
     try { hand.setPointerCapture(e.pointerId); } catch {}
-    hand.classList.add("scrub");
-    drag = { x0: e.clientX, y0: e.clientY, dy: 0, moved: false, flick: false, type: e.pointerType };
-    setFocus(handIndexAt(e.clientX)); layoutHand();
+    hand.classList.add('scrub');
+    const idx = handIndexAt(e.clientX), selIdx = ids().indexOf(sel);
+    // auf der gewählten Karte gedrückt: sie hängt sofort am Finger
+    const onSel = selIdx >= 0 && (idx === selIdx || Math.abs(e.clientX - ($('#hand').getBoundingClientRect().left + $('#hand').clientWidth / 2 + baseXs[selIdx])) < $('#hand .card').offsetWidth * .55);
+    drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false, carry: false, idx: onSel ? selIdx : idx, onSel, type: e.pointerType };
+    if (!onSel) setFocus(idx); else focus = selIdx;
+    layoutHand();
   });
   hand.addEventListener('pointermove', e => {
     if (!G || !hand.children.length) return;
     if (!drag) { if (e.pointerType === 'mouse') setFocus(handIndexAt(e.clientX)); return; }
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (Math.abs(dx) > 6 || Math.abs(dy) > 6) drag.moved = true;
-    drag.dy = dy;
-    // deutlich nach oben gezogen: Karte folgt dem Finger (Ablegen beim Loslassen)
-    drag.flick = dy < -28 && Math.abs(dy) > Math.abs(dx) * 1.2;
-    if (!drag.flick) setFocus(handIndexAt(e.clientX)); else layoutHand();
+    drag.dx = dx; drag.dy = dy;
+    // gewählte Karte ziehen – oder eine Karte deutlich nach oben schieben: sie folgt dem Finger
+    if (!drag.carry && drag.moved && (drag.onSel || (dy < -28 && Math.abs(dy) > Math.abs(dx) * 1.2))) {
+      drag.carry = true; if (!drag.onSel) drag.idx = focus; drag.x0 = e.clientX - dx; drag.y0 = e.clientY - dy;
+    }
+    if (drag.carry) { dropHint(overTable(e.clientX, e.clientY)); layoutHand(); }
+    else setFocus(handIndexAt(e.clientX));
   });
   const end = e => {
     if (!drag) return;
-    const d = drag, id = ids()[focus]; drag = null; hand.classList.remove('scrub');
+    const d = drag, id = ids()[d.carry ? d.idx : focus]; drag = null; hand.classList.remove('scrub'); dropHint(false);
     if (e.type === 'pointercancel' || id == null) { focus = null; layoutHand(); return; }
-    if (d.flick && d.dy < -70) { focus = null; if (myTurn()) { sel = id; renderHand(); tryPlay(id); } else { layoutHand(); nope(id, busy ? null : tx('Warte, bis du dran bist')); } return; }
+    if (d.carry) {
+      focus = null;
+      if (overTable(e.clientX, e.clientY) || d.dy < -90) {
+        if (myTurn()) { sel = id; tryPlay(id); if (sel != null && !busy) layoutHand(); }
+        else { layoutHand(); nope(id, busy ? null : tx('Warte, bis du dran bist')); }
+      } else layoutHand();   // zurück in die Hand (gleitet weich zurück)
+      return;
+    }
     focus = d.type === 'mouse' ? focus : null;
     if (!d.moved) return onCard(id);
     // durchgewischt: die Karte unter dem Finger bleibt gewählt, damit man sie lesen kann

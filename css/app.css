@@ -274,3 +274,44 @@ body.playing main{padding-bottom:0}
 .target .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dc);margin-right:5px;vertical-align:1px}
 .target.alert-t{color:var(--warn);font-weight:700}
 .board .status,.board .sel-info{margin-top:4px}
+
+/* Karte hängt am Finger: folgt ohne Verzögerung; Teller zeigt, dass man ablegen kann */
+.hand .card.carry{transition:none!important;box-shadow:0 0 0 2.5px var(--enc1),0 30px 50px -16px rgba(0,0,0,.9)}
+.tt .platter{transition:box-shadow .25s}
+.tt.drop .platter{box-shadow:0 0 0 3px color-mix(in srgb,var(--enc1) 70%,transparent),0 0 40px -6px var(--enc1)}
+
+/* ================= Aktionskarten als kleine Platten, Joker mit Folien-Etikett ================= */
+.card.act{background:radial-gradient(130% 90% at 50% 0%,color-mix(in srgb,var(--dc,#888) 48%,#191920),#141419 78%)}
+.card.act .sym{flex:1;display:grid;place-items:center;padding-top:calc(var(--cw)*.1)}
+.card .rec{position:relative;width:calc(var(--cw)*.72);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle,transparent 0 41%,#0c0c11 42%),repeating-radial-gradient(circle,#15151c 0 2px,#1e1e27 2px 3.5px);
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.06)}
+.card .rec::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,transparent 0 12%,rgba(255,255,255,.12) 16%,transparent 22% 62%,rgba(255,255,255,.08) 66%,transparent 72%);pointer-events:none}
+.card .lab{position:relative;z-index:1;width:56%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--dc,#888) 80%,#fff 20%),var(--dc,#888) 70%);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.card .lab svg{width:62%;height:62%;fill:none;stroke:#141414;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:none}
+.card .lab svg [fill="#fff"]{fill:#141414}
+.card .lab .plus{font-family:Outfit,system-ui,sans-serif;font-weight:900;font-size:calc(var(--cw)*.17);color:#141414;text-shadow:none;letter-spacing:-.02em}
+.card.act .an{font-size:calc(var(--cw)*.1);letter-spacing:.08em;padding-bottom:calc(var(--cw)*.05)}
+.card .jk{text-transform:uppercase;text-align:center;font-size:calc(var(--cw)*.07);font-weight:900;letter-spacing:.22em;color:rgba(255,255,255,.55);margin-top:calc(var(--cw)*.02)}
+/* Joker: dunkle Karte mit schimmerndem Rand und Folien-Etikett */
+.card.act.wild{background:radial-gradient(120% 80% at 50% 0%,#24243a,#111117 75%)}
+.card.act.wild::before{box-shadow:inset 0 0 0 1.5px transparent;background:linear-gradient(#0000,#0000) padding-box,
+  linear-gradient(135deg,#22d3c5,#a78bfa,#ff5fb0,#facc15,#22d3c5) border-box;border:1.5px solid transparent;border-radius:inherit;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.card.act.wild .lab{background:conic-gradient(from 20deg,#22d3c5,#7dd3fc,#a78bfa,#ff5fb0,#facc15,#4ade80,#22d3c5)}
+.card.act.wild .lab::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 55%)}
+.card.act.wild .lab>*{position:relative;z-index:1}
+.card.act.wild .band{background:linear-gradient(90deg,#22d3c5,#a78bfa,#ff5fb0)}
+
+/* ================= Rückseite und Stapel ================= */
+.card.back,.deck{background:radial-gradient(90% 60% at 25% 15%,rgba(34,211,197,.35),transparent 70%),radial-gradient(90% 70% at 85% 95%,rgba(255,95,176,.32),transparent 70%),#12121a}
+.card.back .bk,.deck .bk{position:absolute;inset:calc(var(--cw)*.06);border-radius:calc(var(--cw)*.075);border:1px solid rgba(255,255,255,.13);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cw)*.08);
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.03) 0 2px,transparent 2px 7px)}
+.card.back .bk i,.deck .bk i{width:56%;aspect-ratio:1;border-radius:50%;box-shadow:0 6px 16px rgba(0,0,0,.5);
+  background:radial-gradient(circle,#ff5fb0 0 16%,#0b0b10 17% 21%,transparent 22%),repeating-radial-gradient(circle,#15151d 0 2px,#22222c 2px 3.5px)}
+.card.back .wm,.deck .wm{font-family:Outfit,system-ui,sans-serif;font-weight:800;font-size:calc(var(--cw)*.085);letter-spacing:.32em;margin-right:-.32em;
+  background:linear-gradient(90deg,#22d3c5,#ff5fb0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.back::after{display:none}
+.deck{border:none;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,2px 3px 0 -1px #1d1d27,2px 3px 0 0 rgba(255,255,255,.06),4px 6px 0 -1px #17171f,4px 6px 0 0 rgba(255,255,255,.05),0 18px 30px -12px #000}
+.deck::after{display:none}

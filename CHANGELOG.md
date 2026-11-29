@@ -1,5 +1,11 @@
 # Neuerungen
 
+## 0.8.0 – 29.11.2026
+- Stufen stufenweise: Leicht alles offen, Normal nur das Jahr verdeckt (Genre sichtbar), Schwer Jahr und Genre verdeckt mit starken Gegnern. Was man sieht (Genre, Interpret), wird ohne Rückfrage abgelegt; sonst nur „Passt das Jahrzehnt?“.
+- Gewählte Karte mit dem Finger/der Maus auf den Teller ziehen (der Teller leuchtet), loslassen legt ab, sonst gleitet sie zurück.
+- Aktionskarten als kleine Platten mit farbigem Etikett, Joker mit Folien-Etikett und schimmerndem Rand, neue Rückseite und Stapel mit ENCORE-Schriftzug.
+- Beispielkarte auf der Startseite: Michael Jackson – Bad.
+
 ## 0.7.0 – 29.11.2026
 - Ruhigerer Tisch im Stil der anderen Jukebox-Spiele: eine Glasfläche mit Runde und Punkten oben, Gegner als schlichte Avatare mit Kartenzahl, „Passt“ als einfache Zeile, kein Tonarm.
 - Song anhalten wie in Gold Record: Cover der Karte auf dem Teller antippen (▶ bzw. Equalizer), der Teller dreht sich nur, solange der Song läuft.
