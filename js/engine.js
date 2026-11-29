@@ -18,6 +18,10 @@ const Encore = (() => {
     let a = seed >>> 0;
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
+  /** Zufall, der im Spielstand liegt (s.rs) – so lässt sich der Stand als JSON speichern und fortsetzen (Lobby-Raum auf dem Server).
+   *  Gleiche Folge wie rng(seed). s.R ist nicht aufzählbar und fehlt darum in JSON.stringify(s); nach JSON.parse: revive(s). */
+  function step(s) { let a = s.rs | 0; a = a + 0x6D2B79F5 | 0; s.rs = a; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function revive(s) { Object.defineProperty(s, 'R', { value: () => step(s), enumerable: false, configurable: true, writable: true }); return s; }
   const shuffle = (arr, R) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   const decOf = y => y < 1960 ? 1950 : Math.floor(y / 10) * 10;
@@ -49,15 +53,15 @@ const Encore = (() => {
   // ---------- Spielstand ----------
   /** players: [{ name, emoji, bot: null | 'easy'|'normal'|'hard' }] · level: 'easy' (alles sichtbar) | 'normal' (Wissensspiel) */
   function newGame({ cards, players, level = 'normal', seed = Date.now(), rules = {} }) {
-    const R = rng(seed);
+    const s = revive({ rs: seed >>> 0 }), R = s.R;
     rules = { ...RULES, ...rules };
     let deck = buildDeck(cards, R, rules);
     const ps = players.map((p, i) => ({ ...p, id: i, hand: deck.splice(0, HAND), points: 0, called: false }));
     // erste offene Karte: ein Song (keine Aktion am Anfang)
     let first = deck.findIndex(c => c.k === 'song');
     const pile = [deck.splice(first, 1)[0]];
-    return { R, seed, level, rules, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, pendingSkip: false, wish: null, open: false,
-      extra: false, drewThisTurn: false, seen: {}, winner: null, log: [], stats: { right: 0, wrong: 0, played: 0 } };
+    return Object.assign(s, { seed, level, rules, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, pendingSkip: false, wish: null, open: false,
+      extra: false, drewThisTurn: false, seen: {}, winner: null, log: [], stats: { right: 0, wrong: 0, played: 0 } });
   }
 
   const top = s => s.pile[s.pile.length - 1];
@@ -257,6 +261,6 @@ const Encore = (() => {
     return { type: 'draw' };
   }
 
-  return { RULES, DRAWS, newGame, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
+  return { RULES, DRAWS, newGame, revive, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Encore;

@@ -1,5 +1,11 @@
 # Neuerungen
 
+## 0.9.0 – 29.11.2026
+- Mit Freunden spielen: Raum erstellen (Code + Link `#raum=CODE`) oder mit Code beitreten, jeder auf seinem Handy. Lobby mit Spielerliste; der Gastgeber nimmt Computer-Gegner dazu, wählt Stufe und Hausregeln und startet.
+- Der Raum läuft auf dem Jukebox-Server (Cloudflare Durable Object): Er hält Stapel und Hände, prüft jeden Zug und führt die Computer-Gegner. Jedes Handy bekommt nur die eigene Hand.
+- Neu laden oder Funkloch: man steigt mit demselben Platz wieder ein. Wer länger als 30 s weg ist, wird von einem Computer-Gegner vertreten.
+- „Zugabe!“ vergessen: Mitspieler können „Erwischt!“ tippen, Computer-Gegner erwischen dich nach ein paar Sekunden.
+
 ## 0.8.0 – 29.11.2026
 - Stufen stufenweise: Leicht alles offen, Normal nur das Jahr verdeckt (Genre sichtbar), Schwer Jahr und Genre verdeckt mit starken Gegnern. Was man sieht (Genre, Interpret), wird ohne Rückfrage abgelegt; sonst nur „Passt das Jahrzehnt?“.
 - Gewählte Karte mit dem Finger/der Maus auf den Teller ziehen (der Teller leuchtet), loslassen legt ab, sonst gleitet sie zurück.

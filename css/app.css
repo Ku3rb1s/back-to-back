@@ -315,3 +315,38 @@ body.playing main{padding-bottom:0}
 .card.back::after{display:none}
 .deck{border:none;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,2px 3px 0 -1px #1d1d27,2px 3px 0 0 rgba(255,255,255,.06),4px 6px 0 -1px #17171f,4px 6px 0 0 rgba(255,255,255,.05),0 18px 30px -12px #000}
 .deck::after{display:none}
+
+/* ---------- Mit Freunden (Lobby, js/online.js) ---------- */
+button.wide{width:100%}
+#btnFriends{margin-top:10px;padding:.8em 1em;font-size:1rem}
+.lobby{text-align:center}
+.room-code{font-size:2.6rem;font-weight:800;letter-spacing:.18em;margin:6px 0 4px;padding-left:.18em;font-variant-numeric:tabular-nums;
+  background:linear-gradient(90deg,var(--enc1),var(--enc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lobby .hero-text{margin-bottom:12px}
+#btnShare{padding:.6em 1.3em}
+.opt-h span{color:var(--muted);font-weight:600;margin-left:4px}
+.seats{display:grid;gap:6px;margin:8px 0 10px;text-align:left}
+.seat{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:14px;background:rgba(255,255,255,.06);animation:popc .35s cubic-bezier(.2,.9,.3,1.2)}
+.seat .em{font-size:1.35rem;width:30px;text-align:center}
+.seat .who{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .who small{color:var(--muted);font-weight:500}
+.seat .who>small:last-child{display:block;font-size:.75rem}
+.seat.off{opacity:.55}
+.seat-x{width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--muted);display:grid;place-items:center;flex:none}
+.seat-x .ic{width:16px;height:16px}
+#btnBot{padding:.65em 1em;font-size:.95rem}
+.lobby-opts.ro .seg button:not(.on){opacity:.45}
+.lobby-opts.ro .hrow{cursor:default}
+.lobby-opts .seg button:disabled{color:var(--text)}
+#btnLobbyStart{width:100%;margin-top:20px}
+#btnLobbyStart:disabled{opacity:.45;box-shadow:none}
+.lobby-wait{color:var(--muted);margin:16px 0 4px;line-height:1.4}
+#btnLobbyLeave{margin-top:14px}
+.friends .fld{display:grid;gap:6px;text-align:left;margin:0 0 12px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.friends .fld input{color:var(--text)}
+.friends .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:14px 0}
+.friends .or::before,.friends .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.friends .join-row{display:flex;gap:8px;margin-bottom:14px}
+.friends .join-row input{flex:1;color:var(--text);text-transform:uppercase;letter-spacing:.2em;font-weight:700;text-align:center}
+.friends .join-row button{padding:.7em 1.1em;font-size:1rem}
+.opp.away .av{opacity:.45;filter:grayscale(.6)}

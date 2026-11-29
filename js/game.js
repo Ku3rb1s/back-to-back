@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -15,7 +15,8 @@ const LS = {
 })();
 
 const opt = { level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
-const ME = 0;
+let ME = 0;   // im Raum („Mit Freunden“) die eigene Platznummer
+const online = () => typeof Net !== 'undefined' && Net.on;   // Mit Freunden: Stand kommt vom Raum (js/online.js), Züge gehen dorthin
 const BOTS = [['DJ Vinyl', '🎧'], ['Kassettenkind', '📼'], ['Bassline', '🎸']];
 const GENRE = { pop: 'Pop', rock: 'Rock', hiphop: 'Hip-Hop', dance: 'Dance', rnb: 'R&B' };
 const SHORT = { plus4: 'Mashup' };   // kürzerer Name auf der Karte
@@ -172,7 +173,7 @@ function settle(node) { node?.animate([{ scale: '1.08' }, { scale: '.97' }, { sc
 function renderOpps() {
   const dir = `<div class="dir ${G.dir < 0 ? 'rev' : ''}" title="${esc(tx('Spielrichtung'))}" aria-label="${esc(tx('Spielrichtung'))}"><svg viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></svg></div>`;
   $('#opps').innerHTML = dir + G.players.filter(p => p.id !== ME).map(p => `
-    <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''}" data-pid="${p.id}" aria-label="${esc(tx('{name}: {n} Karten', { name: p.name, n: p.hand.length }))}">
+    <div class="opp ${G.turn === p.id && G.winner == null ? 'on' : ''} ${p.away ? 'away' : ''}" data-pid="${p.id}" aria-label="${esc(tx('{name}: {n} Karten', { name: p.name, n: p.hand.length }))}"${p.away ? ` title="${esc(tx('Ohne Verbindung – der Computer spielt für {name}', { name: p.name }))}"` : ''}>
       <div class="av">${p.emoji}<span class="cnt">${p.hand.length}</span>${p.hand.length === 1 && p.called ? `<span class="star" title="${esc(tx('Zugabe!'))}">★</span>` : ''}</div>
       <div class="nm">${esc(p.name)}</div>
       ${p.forgot && p.hand.length === 1 && !p.called ? `<button class="catch" data-catch="${p.id}">${esc(tx('Erwischt!'))}</button>` : ''}
@@ -360,7 +361,8 @@ function newRound() {
 }
 function goHome() {
   gen++; G = null; busy = false; clearTimeout(catchTimer); Music.stop(); hidePickers();
-  document.body.classList.remove('playing'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#btnQuit').classList.add('hidden');
+  document.body.classList.remove('playing'); $('#table').classList.add('hidden'); $('#lobby').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#btnQuit').classList.add('hidden');
+  if ($('#endDlg').open) $('#endDlg').close();
   renderHome();
 }
 /** Startseite: drei echte Karten als Fächer (Remix, ein großer Hit, +2) */
@@ -429,11 +431,22 @@ function pickDecade(id) {
 async function doPlay(id, reason, wish) {
   hidePickers();
   const me = G.players[ME], c = me.hand.find(x => x.id === id), node = $(`#hand .card[data-id="${id}"]`);
+  if (!c || !node) return;
+  if (online()) { busy = true; sel = null; newId = null; renderAll(); return Net.send({ t: 'play', id, reason, wish }); }   // der Raum prüft und meldet den Zug zurück
   const from = node.getBoundingClientRect(), hidden = isHidden(c), my = gen;
   const r = Encore.play(G, ME, id, reason, wish);
   if (r.invalid) return nope(id, tx('Passt nicht'));
+  await showMyPlay(c, r, from, hidden, node);
+  if (my !== gen || r.won) return;
+  busy = false; renderAll();
+  if (G.players[ME].hand.length === 1 && !G.players[ME].called) armCatch();
+  if (G.turn !== ME) runBots();
+}
+/** Eigene Karte fliegt auf den Teller (Zustand ist schon gespielt) – richtig: umdrehen, falsch: zurück + Strafkarten */
+async function showMyPlay(c, r, from, hidden, node) {
+  const me = G.players[ME], my = gen;
   busy = true; sel = null; newId = null;
-  node.style.visibility = 'hidden';
+  if (node) node.style.visibility = 'hidden';
   Sfx.needle();
   await fly(cardHTML(c, { hidden }), from, slotRect(), { r1: topRot(c) });
   if (my !== gen) return;
@@ -441,13 +454,13 @@ async function doPlay(id, reason, wish) {
     let top = renderTop(); settle(top);
     if (hidden) { await sleep(90); top = await flipTo(top, cardHTML(c)); top.style.setProperty('--r', topRot(c) + 'deg'); addPlayOverlay(top, c); }
     land(c); Sfx.good();
-    if (preCalled && me.hand.length === 1) { Encore.callEncore(G, ME); }
+    if (preCalled && me.hand.length === 1 && !online()) { Encore.callEncore(G, ME); }
     preCalled = false;
     const what = c.k === 'song' && G.level !== 'easy' ? `<span class="good">${esc(tx('Richtig!'))}</span> ${esc(c.y)} · ${esc(tx(GENRE[c.g]))}` : '';
     status([what, ...(r.effects || []).map(e => esc(fx(e, ME)))].filter(Boolean).join(' · ') || '&nbsp;');
     renderOpps(); showEffects(r.effects, ME);
     renderHand();
-    if (r.won) return endRound();
+    if (r.won) { if (!online()) endRound(); return; }
   } else {
     // falsch: Karte zeigt sich (dreht sich um), wackelt, fliegt zurück + 2 Strafkarten
     Sfx.bad();
@@ -463,10 +476,6 @@ async function doPlay(id, reason, wish) {
     to.show();
     await drawAnim(ME, r.penalty);
   }
-  if (my !== gen) return;
-  busy = false; renderAll();
-  if (G.players[ME].hand.length === 1 && !G.players[ME].called) armCatch();
-  if (G.turn !== ME) runBots();
 }
 function land(c) {
   if (c.k === 'song') Music.play(c);   // der Teller dreht sich, solange der Song läuft (Music.onState)
@@ -508,31 +517,12 @@ let newId = null;   // eben gezogene Karte (markiert „Neu“)
 async function onDraw() {
   if (!myTurn()) return;
   hidePickers(); sel = null; newId = null;
-  const me = G.players[ME];
-  if (G.pendingDraw > 0) {
-    busy = true; const n = G.pendingDraw; const d = Encore.draw(G, ME);
-    status(esc(tx('Du ziehst {n} Karten', { n })));
-    await drawAnim(ME, d);
-  } else if (G.pendingSkip) {
-    Encore.draw(G, ME); status(esc(tx('Du setzt aus.')));
-  } else if (G.drewThisTurn || G.extra) {
-    Encore.pass(G, ME); status('&nbsp;');
-  } else {
+  const pend = G.pendingDraw, skip = G.pendingSkip, done = !pend && !skip && (G.drewThisTurn || G.extra);
+  if (online()) { busy = true; renderAll(); return Net.send({ t: done ? 'pass' : 'draw' }); }
+  if (done) { Encore.pass(G, ME); status('&nbsp;'); }
+  else {
     busy = true; const d = Encore.draw(G, ME);
-    await drawAnim(ME, d);
-    const last = d[d.length - 1];
-    if (last && G.winner == null) {
-      newId = sel = last.id;
-      const sure = G.level === 'easy' || !isHidden(last);
-      if (sure && !Encore.fits(G, last) && !me.hand.some(c => Encore.fits(G, c))) {
-        // Leicht: passt sicher nicht – kurz zeigen, dann geht es von selbst weiter
-        status(esc(tx('Passt nicht – weiter geht’s.'))); busy = false; renderAll();
-        await sleep(1100);
-        if (G && G.turn === ME && G.drewThisTurn && !busy) { sel = newId = null; Encore.pass(G, ME); renderAll(); runBots(); }
-        return;
-      }
-      status(esc(d.length > 1 ? tx('{n} Karten gezogen – die letzte passt. Ablegen oder behalten?', { n: d.length }) : tx('Neue Karte: ablegen oder behalten?')));
-    }
+    if (await showMyDraw(d, pend, skip)) return;
   }
   busy = false;
   if (G.winner != null) return endRound();
@@ -540,10 +530,35 @@ async function onDraw() {
   if (G.turn !== ME) runBots();
 }
 
+/** Eigene gezogene Karten zeigen (Zustand ist schon gezogen) → true, wenn es von selbst weitergeht */
+async function showMyDraw(d, pend, skip) {
+  const me = G.players[ME];
+  if (pend) { status(esc(tx('Du ziehst {n} Karten', { n: pend }))); await drawAnim(ME, d); return false; }
+  if (skip) { status(esc(tx('Du setzt aus.'))); return false; }
+  await drawAnim(ME, d);
+  const last = d[d.length - 1];
+  if (!last || G.winner != null) return false;
+  newId = sel = last.id;
+  const sure = G.level === 'easy' || !isHidden(last);
+  if (sure && !Encore.fits(G, last) && !me.hand.some(c => Encore.fits(G, c))) {
+    // passt sicher nicht – kurz zeigen, dann geht es von selbst weiter
+    status(esc(tx('Passt nicht – weiter geht’s.'))); busy = false; renderAll();
+    const my = gen; await sleep(1100);
+    if (my === gen && G && G.turn === ME && G.drewThisTurn && !busy) {
+      sel = newId = null;
+      if (online()) { busy = true; renderAll(); Net.send({ t: 'pass' }); } else { Encore.pass(G, ME); renderAll(); runBots(); }
+    }
+    return true;
+  }
+  status(esc(d.length > 1 ? tx('{n} Karten gezogen – die letzte passt. Ablegen oder behalten?', { n: d.length }) : tx('Neue Karte: ablegen oder behalten?')));
+  return false;
+}
+
 function onEncore() {
   if (!G || G.winner != null) return;
   const me = G.players[ME];
-  if (me.hand.length === 1) Encore.callEncore(G, ME); else preCalled = true;
+  if (online()) { Net.send({ t: 'encore' }); if (me.hand.length !== 1) preCalled = true; }
+  else if (me.hand.length === 1) Encore.callEncore(G, ME); else preCalled = true;
   clearTimeout(catchTimer);
   Sfx.encore(); toast(tx('Zugabe! 🎤'), 1400);
   renderBar();
@@ -551,6 +566,7 @@ function onEncore() {
 /** Du hast nur noch eine Karte und „Zugabe!“ vergessen: nach 3 s erwischt dich ein Gegner */
 function armCatch() {
   clearTimeout(catchTimer); const my = gen;
+  if (online()) return;   // im Raum erwischt der Server
   catchTimer = setTimeout(async () => {
     if (my !== gen || !G || G.winner != null) return;
     const me = G.players[ME]; if (me.hand.length !== 1 || me.called) return;
@@ -565,7 +581,7 @@ function armCatch() {
 // ---------- Computer-Gegner ----------
 let botsRunning = false;
 async function runBots() {
-  if (botsRunning) return; botsRunning = true; const my = gen;
+  if (botsRunning || online()) return; botsRunning = true; const my = gen;
   try {
     while (G && my === gen && G.winner == null && G.turn !== ME) {
       renderOpps(); renderBar(); renderHand();
@@ -589,51 +605,62 @@ async function botStep() {
     const c = p.hand.find(x => x.id === m.cardId);
     const r = Encore.play(G, pid, m.cardId, m.reason, m.wish);
     if (r.invalid) { Encore.draw(G, pid); return; }   // darf nicht vorkommen – sicherheitshalber weiter
-    Sfx.needle();
-    // verdeckt vom Gegner zum Teller, dort umdrehen
-    await fly(cardHTML(null, { back: true }), chipRect(pid), slotRect(), { r1: topRot(c), fade: true, dur: 560 });
-    if (my !== gen) return;
-    renderOpps();
-    if (r.ok) {
-      const t = renderTop(); t.style.visibility = 'hidden';
-      const back = el(cardHTML(null, { back: true })); back.style.cssText = t.style.cssText; back.style.visibility = ''; back.style.setProperty('--r', topRot(c) + 'deg');
-      back.style.position = 'absolute'; $('#slot').appendChild(back);
-      await flipTo(back, cardHTML(c)); $('#slot .card:last-child')?.remove(); t.style.visibility = ''; settle(t);
-      land(c);
-      const what = c.k === 'song' ? `<b>${esc(p.name)}</b>: ${esc(c.t)} – ${esc(c.a)}` : `<b>${esc(p.name)}</b>: ${esc(tx(ACT[c.type][1]))}`;
-      status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
-      renderOpps(); showEffects(r.effects, pid);
-      if (p.hand.length === 1) {   // Zugabe rufen – manchmal vergessen sie es
-        if (G.R() < ({ easy: .25, normal: .15, hard: .05 })[p.bot]) p.forgot = true;
-        else { Encore.callEncore(G, pid); Sfx.encore(); chipSay(pid, tx('Zugabe!'), 'enc'); }
-      }
-      if (r.won) return;
-      renderAll(); await sleep(r.effects?.length ? 1100 : 750);   // Karte erst wirken lassen
-    } else {
-      Sfx.bad();
-      let wrong = el(cardHTML(null, { back: true })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(-8deg) translate(-10px,6px)';
-      $('#slot').appendChild(wrong);
-      wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
-      wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380 });
-      status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} · +2`);
-      await sleep(1200); if (my !== gen) return;
-      const wr = wrong.getBoundingClientRect(); wrong.remove();
-      await fly(cardHTML(null, { back: true }), wr, chipRect(pid), { dur: 460, lift: 1 });
-      await drawAnim(pid, r.penalty);
-    }
+    await animOppPlay(pid, c, r);
   } else if (m.type === 'draw') {
     const pend = G.pendingDraw, skip = G.pendingSkip;
-    const d = Encore.draw(G, pid);
-    if (pend) { status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend }))); chipSay(pid, '+' + pend, 'warn'); }
-    else if (skip) { status(esc(tx('{name} setzt aus', { name: p.name }))); chipSay(pid, tx('setzt aus'), 'warn'); await sleep(700); return; }
-    else if (d.length > 1) status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: d.length })));
-    await drawAnim(pid, d);
-    await sleep(350);
+    await animOppDraw(pid, Encore.draw(G, pid), pend, skip);
   } else {
     Encore.pass(G, pid);
-    status(esc(tx('{name} passt', { name: p.name })));
-    await sleep(600);
+    await animOppPass(pid);
   }
+}
+/** Zug eines anderen zeigen (Computer-Gegner oder Mitspieler im Raum) – der Zustand ist schon gespielt */
+async function animOppPlay(pid, c, r) {
+  const p = G.players[pid], my = gen;
+  Sfx.needle();
+  // verdeckt vom Gegner zum Teller, dort umdrehen
+  await fly(cardHTML(null, { back: true }), chipRect(pid), slotRect(), { r1: topRot(c), fade: true, dur: 560 });
+  if (my !== gen) return;
+  renderOpps();
+  if (r.ok) {
+    const t = renderTop(); t.style.visibility = 'hidden';
+    const back = el(cardHTML(null, { back: true })); back.style.cssText = t.style.cssText; back.style.visibility = ''; back.style.setProperty('--r', topRot(c) + 'deg');
+    back.style.position = 'absolute'; $('#slot').appendChild(back);
+    await flipTo(back, cardHTML(c)); $('#slot .card:last-child')?.remove(); t.style.visibility = ''; settle(t);
+    land(c);
+    const what = c.k === 'song' ? `<b>${esc(p.name)}</b>: ${esc(c.t)} – ${esc(c.a)}` : `<b>${esc(p.name)}</b>: ${esc(tx(ACT[c.type][1]))}`;
+    status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
+    renderOpps(); showEffects(r.effects, pid);
+    if (p.hand.length === 1 && !online()) {   // Zugabe rufen – manchmal vergessen sie es (im Raum meldet der Server)
+      if (G.R() < ({ easy: .25, normal: .15, hard: .05 })[p.bot]) p.forgot = true;
+      else { Encore.callEncore(G, pid); Sfx.encore(); chipSay(pid, tx('Zugabe!'), 'enc'); }
+    }
+    if (r.won) return;
+    renderAll(); await sleep(r.effects?.length ? 1100 : 750);   // Karte erst wirken lassen
+  } else {
+    Sfx.bad();
+    let wrong = el(cardHTML(null, { back: true })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(-8deg) translate(-10px,6px)';
+    $('#slot').appendChild(wrong);
+    wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
+    wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380 });
+    status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} · +2`);
+    await sleep(1200); if (my !== gen) return;
+    const wr = wrong.getBoundingClientRect(); wrong.remove();
+    await fly(cardHTML(null, { back: true }), wr, chipRect(pid), { dur: 460, lift: 1 });
+    await drawAnim(pid, r.penalty);
+  }
+}
+async function animOppDraw(pid, d, pend, skip) {
+  const p = G.players[pid], n = Array.isArray(d) ? d.length : d;
+  if (pend) { status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend }))); chipSay(pid, '+' + pend, 'warn'); }
+  else if (skip) { status(esc(tx('{name} setzt aus', { name: p.name }))); chipSay(pid, tx('setzt aus'), 'warn'); await sleep(700); return; }
+  else if (n > 1) status(esc(tx('{name} zieht {n} Karten', { name: p.name, n })));
+  await drawAnim(pid, d);
+  await sleep(350);
+}
+async function animOppPass(pid) {
+  status(esc(tx('{name} passt', { name: G.players[pid].name })));
+  await sleep(600);
 }
 
 // ---------- Rundenende ----------
@@ -645,18 +672,19 @@ async function endRound() {
   const my = gen;
   renderAll(); await sleep(700); if (my !== gen) return;
   const w = G.winner, pts = G.roundPoints || 0;
-  match.totals[w] += pts;
-  const iWon = w === ME, over = match.totals[w] >= goal();
-  match.over = over;
+  if (!online()) { match.totals[w] += pts; match.over = match.totals[w] >= goal(); }   // im Raum zählt der Server
+  const iWon = w === ME, over = match.over;
   iWon ? Sfx.win() : Sfx.lose();
   $('#endEmoji').textContent = iWon ? '🏆' : G.players[w].emoji;
   $('#endTitle').textContent = over ? (iWon ? tx('Du gewinnst das Spiel!') : tx('{name} gewinnt das Spiel.', { name: G.players[w].name }))
     : iWon ? tx('Zugabe! Du gewinnst die Runde.') : tx('{name} gewinnt die Runde.', { name: G.players[w].name });
   $('#endAgain').textContent = over ? tx('Neues Spiel') : tx('Nächste Runde');
+  $('#endAgain').disabled = false; $('#endHome').textContent = tx('Startseite');
+  if (online()) Net.endButtons(over);
   $('#endGoal').textContent = over ? '' : tx('Gespielt wird bis {n} Punkte.', { n: goal() });
-  const right = G.log.filter(l => l.pid === ME && l.card.k === 'song' && G.level !== 'easy');
+  const mine = G.log.filter(l => l.pid === ME && l.card.k === 'song'), right = G.level === 'easy' ? { n: 0 } : online() ? G.right : { r: mine.filter(l => l.ok).length, n: mine.length };
   $('#endText').textContent = [G.dry ? tx('Der Stapel ist leer – die wenigsten Karten gewinnen.') : '', tx('+{n} Punkte aus den Karten der anderen.', { n: pts }),
-    right.length ? tx('Richtig eingeordnet: {r} von {n}', { r: right.filter(l => l.ok).length, n: right.length }) : ''].filter(Boolean).join(' ');
+    right.n ? tx('Richtig eingeordnet: {r} von {n}', right) : ''].filter(Boolean).join(' ');
   $('#endList').innerHTML = G.players.map(p => ({ p, t: match.totals[p.id] })).sort((a, b) => b.t - a.t).map(({ p, t }) =>
     `<div class="${p.id === w ? 'win' : ''}"><span class="em">${p.emoji}</span><span class="who">${esc(p.id === ME ? tx('Du') : p.name)}
       <small>${p.id === w ? esc(tx('+{n} Punkte', { n: pts })) : esc(tx('{n} Karten übrig', { n: p.hand.length }))}</small>
@@ -744,13 +772,17 @@ document.querySelectorAll('.picker [data-cancel]').forEach(b => b.onclick = () =
 $('#opps').onclick = async e => {
   const b = e.target.closest('[data-catch]'); if (!b || !G) return;
   const pid = +b.dataset.catch, p = G.players[pid]; p.forgot = false;
+  if (online()) { b.remove(); return Net.send({ t: 'catch', pid }); }
   const d = Encore.catchPlayer(G, pid); if (!d.length) return renderOpps();
   Sfx.good(); toast(tx('Erwischt! {name} zieht 2 Karten.', { name: p.name }));
   await drawAnim(pid, d.length);
 };
-$('#btnQuit').onclick = async () => { if (await ask(tx('Die Runde endet, die Punkte gehen verloren.'), tx('Beenden'), { title: tx('Spiel beenden?') })) goHome(); };
-$('#endAgain').onclick = () => { $('#endDlg').close(); if (match.over) { match.round = 0; match.totals.fill(0); match.over = false; } newRound(); };
-$('#endHome').onclick = () => { $('#endDlg').close(); goHome(); };
+$('#btnQuit').onclick = async () => {
+  if (online()) { if (await ask(tx('Ein Computer-Gegner spielt für dich weiter.'), tx('Verlassen'), { title: tx('Raum verlassen?') })) Net.leave(); return; }
+  if (await ask(tx('Die Runde endet, die Punkte gehen verloren.'), tx('Beenden'), { title: tx('Spiel beenden?') })) goHome();
+};
+$('#endAgain').onclick = () => { if (online()) return Net.endAgain(); $('#endDlg').close(); if (match.over) { match.round = 0; match.totals.fill(0); match.over = false; } newRound(); };
+$('#endHome').onclick = () => { if (online()) return Net.endHome(); $('#endDlg').close(); goHome(); };
 $('#endDlg').oncancel = e => e.preventDefault();
 const openRules = () => $('#rulesDlg').showModal();
 $('#rulesDlg [data-close]').onclick = () => $('#rulesDlg').close();
