@@ -7,6 +7,8 @@
    Passen:  Song auf Song = gleiches Jahrzehnt ODER gleiches Genre ODER gleicher Interpret.
             Normale Aktion (rewind/pause/plus2/feature) trägt ein Jahrzehnt: passt auf dasselbe Jahrzehnt oder dieselbe Aktion.
             Nach einer Aktion gilt weiter der Song darunter.
+   Hausregeln (rules, alle wählbar): stack – +2/+4 mit eigener +2/+4 weitergeben (Standard an) · drawUntil – ziehen, bis eine Karte passt
+            · pauseCounter – Pause mit eigener Pause weitergeben · mashup – zusätzlich zwei „Mashup +4“ (passt immer, Nächster zieht 4)
    Stapel leer: die Runde endet, wer am wenigsten Karten hat, gewinnt (kein Neumischen – so bleibt eine Runde kurz).
    Wissen:  Auf „Normal“ ist Jahr und Genre der eigenen Song-Karten verdeckt. Man legt mit einem Grund ab („Jahrzehnt“, „Genre“,
             „Interpret“); stimmt der Grund nicht, kommt die Karte zurück und es gibt 2 Strafkarten. */
@@ -21,12 +23,14 @@ const Encore = (() => {
   const decOf = y => y < 1960 ? 1950 : Math.floor(y / 10) * 10;
   const artistKey = a => String(a || '').toLowerCase().replace(/\s*(feat\.?|ft\.?|&|,| x | and ).*$/, '').trim();
   const ACTIONS = { rewind: 4, pause: 4, plus2: 4, feature: 2, remix: 4, mixtape: 2 };
-  const WILD = new Set(['remix', 'mixtape']);
+  const WILD = new Set(['remix', 'mixtape', 'plus4']);
+  const DRAWS = { plus2: 2, plus4: 4 };
+  const RULES = { stack: true, drawUntil: false, pauseCounter: false, mashup: false };
   const POINTS = c => c.k === 'act' ? 10 : 5;
   const HAND = 7, SONGS = 60;
 
   // ---------- Stapel ----------
-  function buildDeck(cards, R) {
+  function buildDeck(cards, R, rules = RULES) {
     // gut verteilt: je Jahrzehnt höchstens ein Fünftel, je Interpret höchstens 2 Karten
     const byDec = {}, perArtist = new Map(), songs = [];
     for (const c of shuffle(cards, R)) {
@@ -38,20 +42,21 @@ const Encore = (() => {
     }
     const decs = [...new Set(songs.map(s => s.dec))];
     const acts = [];
-    for (const [type, n] of Object.entries(ACTIONS)) for (let i = 0; i < n; i++) acts.push({ k: 'act', type, dec: WILD.has(type) ? null : decs[Math.floor(R() * decs.length)] });
+    for (const [type, n] of Object.entries({ ...ACTIONS, ...(rules.mashup ? { plus4: 2 } : {}) })) for (let i = 0; i < n; i++) acts.push({ k: 'act', type, dec: WILD.has(type) ? null : decs[Math.floor(R() * decs.length)] });
     return shuffle([...songs, ...acts], R).map((c, n) => ({ ...c, id: n + 1 }));
   }
 
   // ---------- Spielstand ----------
   /** players: [{ name, emoji, bot: null | 'easy'|'normal'|'hard' }] · level: 'easy' (alles sichtbar) | 'normal' (Wissensspiel) */
-  function newGame({ cards, players, level = 'normal', seed = Date.now() }) {
+  function newGame({ cards, players, level = 'normal', seed = Date.now(), rules = {} }) {
     const R = rng(seed);
-    let deck = buildDeck(cards, R);
+    rules = { ...RULES, ...rules };
+    let deck = buildDeck(cards, R, rules);
     const ps = players.map((p, i) => ({ ...p, id: i, hand: deck.splice(0, HAND), points: 0, called: false }));
     // erste offene Karte: ein Song (keine Aktion am Anfang)
     let first = deck.findIndex(c => c.k === 'song');
     const pile = [deck.splice(first, 1)[0]];
-    return { R, seed, level, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, wish: null, open: false,
+    return { R, seed, level, rules, players: ps, draw: deck, pile, turn: 0, dir: 1, pendingDraw: 0, pendingSkip: false, wish: null, open: false,
       extra: false, drewThisTurn: false, seen: {}, winner: null, log: [], stats: { right: 0, wrong: 0, played: 0 } };
   }
 
@@ -71,7 +76,9 @@ const Encore = (() => {
   /** Grund, warum eine Karte passt (wahr): 'dec' | 'genre' | 'artist' | 'act' | 'wild' | 'any' – oder null */
   function reasons(s, c) {
     const T = target(s), out = [];
-    if (s.pendingDraw > 0) return c.k === 'act' && c.type === 'plus2' ? ['act'] : [];   // +2 offen: nur mit +2 kontern
+    // Strafkarten offen: nur mit +2/+4 weitergeben (Hausregel „stack“); Pause offen: nur mit Pause (Hausregel „pauseCounter“)
+    if (s.pendingDraw > 0) return s.rules.stack && c.k === 'act' && DRAWS[c.type] ? ['act'] : [];
+    if (s.pendingSkip) return c.k === 'act' && c.type === 'pause' ? ['act'] : [];
     if (c.k === 'act') {
       if (WILD.has(c.type)) return ['wild'];
       if (T.any) return ['any'];
@@ -117,7 +124,7 @@ const Encore = (() => {
     if (c.k === 'act') {
       if (c.type === 'rewind') { s.dir *= -1; effects.push('rewind'); }
       if (c.type === 'pause') effects.push('pause');
-      if (c.type === 'plus2') { s.pendingDraw += 2; effects.push('plus2'); }
+      if (DRAWS[c.type]) { s.pendingDraw += DRAWS[c.type]; effects.push(c.type); }
       if (c.type === 'remix') { s.wish = wishDec || mostDec(p.hand) || top(s).dec || 1980; effects.push('remix'); }
       if (c.type === 'mixtape') { s.open = true; effects.push('mixtape'); }
       if (c.type === 'feature') effects.push('feature');
@@ -127,7 +134,9 @@ const Encore = (() => {
     if (p.hand.length === 0) { finishRound(s, pid); return { ok: true, card: c, effects, won: true }; }
     if (c.k === 'act' && c.type === 'feature') { s.extra = true; return { ok: true, card: c, effects }; }   // derselbe Spieler nochmal
     s.extra = false;
-    // Pause: den Nächsten überspringen; Rewind bei zwei Spielern wirkt wie Pause
+    // Pause: den Nächsten überspringen (Hausregel „pauseCounter“: er darf sie mit eigener Pause weitergeben); Rewind bei zwei Spielern wirkt wie Pause
+    if (c.k === 'act' && c.type === 'pause' && s.rules.pauseCounter) { s.pendingSkip = true; s.turn = next(s); return { ok: true, card: c, effects }; }
+    s.pendingSkip = false;
     const skip = c.k === 'act' && (c.type === 'pause' || (c.type === 'rewind' && s.players.length === 2)) ? 2 : 1;
     s.turn = next(s, s.turn, skip);
     return { ok: true, card: c, effects };
@@ -137,8 +146,12 @@ const Encore = (() => {
   function draw(s, pid) {
     if (pid !== s.turn || s.winner != null) return [];
     if (s.pendingDraw > 0) { const d = drawCards(s, pid, s.pendingDraw); s.pendingDraw = 0; endTurn(s); return d; }
+    if (s.pendingSkip) { s.pendingSkip = false; endTurn(s); return []; }   // Pause nicht weitergegeben: aussetzen
     if (s.extra) { s.extra = false; endTurn(s); return []; }   // nach „Feature“ darf man auch aufhören
-    const d = drawCards(s, pid, 1);
+    if (s.drewThisTurn) return [];
+    // Hausregel „drawUntil“: so lange ziehen, bis eine Karte passt (oder der Stapel leer ist)
+    const d = [];
+    do { const x = drawCards(s, pid, 1); d.push(...x); if (!x.length || s.winner != null) break; } while (s.rules.drawUntil && !fits(s, d[d.length - 1]));
     s.drewThisTurn = true;
     return d;
   }
@@ -212,7 +225,8 @@ const Encore = (() => {
       const b = belief(s, p, c);
       // was er glaubt, dass passt
       let reason = null;
-      if (s.pendingDraw > 0) { if (c.k === 'act' && c.type === 'plus2') reason = 'act'; }
+      if (s.pendingDraw > 0) { if (s.rules.stack && c.k === 'act' && DRAWS[c.type]) reason = 'act'; }
+      else if (s.pendingSkip) { if (c.k === 'act' && c.type === 'pause') reason = 'act'; }
       else if (c.k === 'act') reason = WILD.has(c.type) ? 'wild' : T.any ? 'any' : (T.act === c.type ? 'act' : (T.dec && c.dec === T.dec ? 'dec' : null));
       else if (T.any) reason = 'any';
       else if (T.a && artistKey(c.a) === T.a) reason = 'artist';   // Interpret sieht man immer
@@ -224,7 +238,8 @@ const Encore = (() => {
       // Gewichtung: Songs vor Aktionen, Wilde zuletzt; +2 / Pause gern gegen einen Gegner mit wenigen Karten
       let w = c.k === 'song' ? 10 : 6;
       if (c.k === 'act' && WILD.has(c.type)) w = 2;
-      if (c.k === 'act' && (c.type === 'plus2' || c.type === 'pause') && nextP.hand.length <= 3) w = 14;
+      if (c.k === 'act' && (DRAWS[c.type] || c.type === 'pause') && nextP.hand.length <= 3) w = 14;
+      if (s.pendingDraw > 0 || s.pendingSkip) w = 20;   // Strafe weitergeben statt selbst nehmen
       if (reason === 'artist') w += 3;
       if (guess) w -= 5;
       opts.push({ c, reason, guess, w: w + s.R() * 3 });
@@ -240,6 +255,6 @@ const Encore = (() => {
     return { type: 'draw' };
   }
 
-  return { newGame, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
+  return { RULES, DRAWS, newGame, target, reasons, fits, play, draw, pass, callEncore, catchPlayer, botMove, top, cur, next, decOf, artistKey, POINTS, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Encore;

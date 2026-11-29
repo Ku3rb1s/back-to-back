@@ -11,6 +11,7 @@ Teil der Jukebox (siehe `../Spiele-Hub`). Prototyp: Solo gegen 1–3 Computer-Ge
 - 7 Karten je Spieler, 60 Song-Karten + 20 Aktionskarten (Rewind, Pause, +2, Feature, Remix, Mixtape).
 - Aktionskarten passen auf dasselbe Jahrzehnt oder dieselbe Aktion; danach gilt weiter der Song darunter. Remix und Mixtape passen immer.
 - Keine passende Karte: eine ziehen, die darf man sofort ablegen. +2 kann man mit +2 weitergeben.
+- Hausregeln (wählbar): Strafen weitergeben, ziehen bis eine passt, Pause weitergeben, Mashup +4.
 - Bei einer Karte „Zugabe!“ tippen, sonst +2. Ist der Stapel leer, gewinnt, wer die wenigsten Karten hat.
 
 ## Lokal

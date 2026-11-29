@@ -1,5 +1,5 @@
 /* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -14,11 +14,12 @@ const LS = {
   const m = $('meta[name=theme-color]'); if (m) m.content = { graphit: '#0c0c0f', lila: '#0d0a1a', ozean: '#05111a', abend: '#130a0b', wald: '#08110c', oled: '#000000' }[th] || '#0c0c0f';
 })();
 
-const opt = { level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true) };
+const opt = { level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
 const ME = 0;
 const BOTS = [['DJ Vinyl', '🎧'], ['Kassettenkind', '📼'], ['Bassline', '🎸']];
 const GENRE = { pop: 'Pop', rock: 'Rock', hiphop: 'Hip-Hop', dance: 'Dance', rnb: 'R&B' };
-const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', 'Zieh 2'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
+const SHORT = { plus4: 'Mashup' };   // kürzerer Name auf der Karte
+const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', 'Zieh 2'], plus4: ['+4', 'Mashup +4'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
 const DECS = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 const decName = d => tx('{n}er', { n: d < 2000 ? String(d).slice(2) : d });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -65,7 +66,7 @@ const Sfx = (() => {
 // ---------- Musik: kurzer Deezer-Ausschnitt, wenn ein Song auf dem Teller landet ----------
 const Music = (() => {
   const audio = new Audio(); audio.preload = 'auto';
-  const urls = new Map(); let token = 0, stopT = 0, fadeT = 0;
+  const urls = new Map(); let token = 0, stopT = 0, fadeT = 0, cur = null, onState = null;
   function silentWav() {   // zum Freischalten auf dem iPhone (muss in einem Tipp passieren)
     const b = new ArrayBuffer(46), v = new DataView(b), w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
     w(0, 'RIFF'); v.setUint32(4, 38, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -86,13 +87,21 @@ const Music = (() => {
       if (!opt.music || !c || c.k !== 'song') return;
       const my = ++token, u = await url(c.i);
       if (!u || my !== token || !opt.music) return;
-      clearTimeout(stopT); audio.src = u; audio.currentTime = 0; audio.volume = 0;
+      clearTimeout(stopT); audio.src = u; audio.currentTime = 0; audio.volume = 0; cur = c;
       try { await audio.play(); } catch { return; }
       if (my !== token) return;
-      fadeTo(.8, 400);
-      stopT = setTimeout(() => { if (my === token) fadeTo(0, 900, () => audio.pause()); }, 8000);
+      fadeTo(.8, 400); onState?.(true);
+      stopT = setTimeout(() => { if (my === token) fadeTo(0, 900, () => { audio.pause(); onState?.(false); }); }, 8000);
     },
-    stop() { token++; clearTimeout(stopT); fadeTo(0, 250, () => audio.pause()); },
+    stop() { token++; clearTimeout(stopT); fadeTo(0, 250, () => { audio.pause(); onState?.(false); }); },
+    /** Plattenteller antippen: laufenden Ausschnitt anhalten – oder den obersten Song (wieder) abspielen */
+    toggle(c) {
+      if (!audio.paused && audio.volume > .05) { this.stop(); return false; }
+      if (!opt.music) { opt.music = true; LS.set('music', true); updMusicBtn(); }
+      this.play(c || cur); return true;
+    },
+    get playing() { return !audio.paused; },
+    set onState(f) { onState = f; },
   };
 })();
 
@@ -110,10 +119,11 @@ function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
   if (back) return `<div class="card back ${cls}"><div class="bk"><i></i></div></div>`;
   if (c.k === 'act') {
     const name = ACT[c.type][1], wild = !c.dec;
-    const sym = c.type === 'plus2' ? '<span class="plus">+2</span>' : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`;
+    const plus = Encore.DRAWS[c.type];
+    const sym = plus ? `<span class="plus">+${plus}</span>` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`;
     return `<div class="card act ${wild ? 'wild' : ''} ${cls}" data-id="${c.id}" style="${wild ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(tx(name))}">
-      <div class="ix">${c.type === 'plus2' ? '+2' : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`}</div>
-      <div class="sym">${sym}</div><div class="an">${esc(tx(name))}</div>
+      <div class="ix">${plus ? '+' + plus : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[c.type]}</svg>`}</div>
+      <div class="sym">${sym}</div><div class="an">${esc(tx(SHORT[c.type] || name))}</div>
       <div class="band"><b>${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</b></div></div>`;
   }
   const label = hidden ? `${c.t} – ${c.a}` : `${c.t} – ${c.a}, ${c.y}, ${tx(GENRE[c.g] || c.g)}`;
@@ -125,27 +135,34 @@ function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-/** Karte fliegen lassen (von Rechteck zu Rechteck, mit Schwung und leichter Drehung) */
-function fly(html, from, to, { dur = 460, spin = 0, scaleTo = 1, flip = false } = {}) {
+/** Auf eine Animation warten – nie länger als ihre Dauer (verschwindet das Element vorher, meldet der Browser das Ende nicht) */
+const done = (anim, ms) => Promise.race([anim.finished.catch(() => {}), sleep(ms + 120)]);
+/** Karte fliegen lassen: im Bogen, mit leichtem Anheben und weichem Abbremsen (nur transform/opacity – läuft flüssig) */
+function fly(html, from, to, { dur = 520, r0 = 0, r1 = 0, fade = false, lift = 1.06 } = {}) {
   const f = el(html); f.classList.add('flyer'); document.body.appendChild(f);
   const w = f.offsetWidth, h = f.offsetHeight, a = center(from), b = center(to);
-  const s0 = from.width / w, s1 = to.width ? to.width / w * scaleTo : scaleTo;
-  const tf = (p, s, r, ry = 0) => `translate(${p.x - w / 2}px,${p.y - h / 2}px) scale(${s}) rotate(${r}deg) rotateY(${ry}deg)`;
-  const mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 40 };
+  const s0 = from.width / w, s1 = to.width / w;
+  const tf = (p, sc, r) => `translate3d(${p.x - w / 2}px,${p.y - h / 2}px,0) rotate(${r}deg) scale(${sc})`;
+  const dist = Math.hypot(b.x - a.x, b.y - a.y), mid = { x: a.x + (b.x - a.x) * .5, y: a.y + (b.y - a.y) * .5 - Math.min(60, dist * .18) };
   const anim = f.animate([
-    { transform: tf(a, s0, 0, flip ? 180 : 0) },
-    { transform: tf(mid, (s0 + s1) / 2 * 1.08, spin / 2, flip ? 90 : 0), offset: .5 },
-    { transform: tf(b, s1, spin, 0) },
-  ], { duration: dur, easing: 'cubic-bezier(.3,.7,.3,1)' });
-  return anim.finished.catch(() => {}).then(() => f.remove());
+    { transform: tf(a, s0, r0), opacity: fade ? .3 : 1, offset: 0 },
+    { transform: tf(mid, Math.max(s0, s1) * lift, (r0 + r1) / 2), opacity: 1, offset: .55 },
+    { transform: tf(b, s1, r1), opacity: 1, offset: 1 },
+  ], { duration: dur, easing: 'cubic-bezier(.25,.8,.25,1)' });
+  return done(anim, dur).then(() => f.remove());
 }
-/** Karte umdrehen (rotateY), dabei Inhalt tauschen */
-async function flipTo(node, html) {
-  await node.animate([{ transform: getComputedStyle(node).transform === 'none' ? 'none' : getComputedStyle(node).transform }, { transform: 'rotateY(90deg)' }], { duration: 170, easing: 'ease-in' }).finished.catch(() => {});
-  const n = el(html); node.replaceWith(n);
-  await n.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' }).finished.catch(() => {});
+/** Karte umdrehen: dreht um die Hochachse, tauscht in der Mitte den Inhalt (eigene „rotate“-Eigenschaft, die Lage der Karte bleibt) */
+async function flipTo(node, html, dur = 360) {
+  if (node.isConnected) await done(node.animate([{ rotate: 'y 0deg' }, { rotate: 'y 90deg' }], { duration: dur / 2, easing: 'cubic-bezier(.5,0,.9,.6)' }), dur / 2);
+  const n = el(html); n.style.cssText = node.style.cssText; n.className += ' ' + [...node.classList].filter(x => ['sel', 'fits-hint', 'foc'].includes(x)).join(' ');
+  for (const k of ['h']) if (node.dataset[k] != null) n.dataset[k] = node.dataset[k];
+  if (!node.isConnected) return n;
+  node.replaceWith(n);
+  await done(n.animate([{ rotate: 'y -90deg' }, { rotate: 'y 0deg' }], { duration: dur / 2, easing: 'cubic-bezier(.1,.4,.3,1.25)' }), dur / 2);
   return n;
 }
+/** Landen auf dem Teller: kurz einsinken */
+function settle(node) { node?.animate([{ scale: '1.08' }, { scale: '.97' }, { scale: '1' }], { duration: 380, easing: 'ease-out' }); }
 
 // ---------- Anzeige ----------
 const miniFan = n => `<span class="fan">${Array.from({ length: Math.min(n, 8) }, (_, i) => `<i style="--i:${i - (Math.min(n, 8) - 1) / 2}"></i>`).join('')}</span>`;
@@ -172,8 +189,9 @@ function chipSay(pid, text, cls = '') {
 /** Effekte einer Aktionskarte am betroffenen Gegner zeigen */
 function showEffects(effects, pid) {
   for (const e of effects || []) {
-    if (e === 'pause') chipSay(Encore.next(G, pid), tx('setzt aus'), 'warn');
-    if (e === 'plus2') chipSay(G.turn, '+' + G.pendingDraw, 'warn');
+    if (e === 'pause' && !G.rules.pauseCounter) chipSay(Encore.next(G, pid), tx('setzt aus'), 'warn');
+    if (e === 'pause' && G.rules.pauseCounter) chipSay(G.turn, tx('Pause?'), 'warn');
+    if (Encore.DRAWS[e]) chipSay(G.turn, '+' + G.pendingDraw, 'warn');
   }
   if ((effects || []).includes('rewind')) { const d = $('#opps .dir'); d?.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
 }
@@ -181,12 +199,16 @@ function renderTop(anim = false) {
   const t = Encore.top(G), r = ((t.id * 37) % 15) - 7;
   $('#slot').innerHTML = cardHTML(t);
   const c = $('#slot .card'); c.style.setProperty('--r', r + 'deg');
-  if (anim) c.animate([{ transform: `rotate(${r - 200}deg) scale(1.15)` }, { transform: `rotate(${r}deg) scale(1)` }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  if (anim) c.animate([{ opacity: 0, scale: '.85', rotate: '-18deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+  return c;
 }
+const topRot = c => ((c.id * 37) % 15) - 7;
 function renderTarget() {
   const T = Encore.target(G), d = $('#target');
   d.classList.toggle('alert-t', G.pendingDraw > 0);
-  if (G.pendingDraw > 0) { d.innerHTML = esc(tx('+{n} offen – mit +2 kontern oder ziehen', { n: G.pendingDraw })); return; }
+  d.classList.toggle('alert-t', G.pendingDraw > 0 || G.pendingSkip);
+  if (G.pendingDraw > 0) { d.innerHTML = esc(G.rules.stack ? tx('+{n} offen – weitergeben oder ziehen', { n: G.pendingDraw }) : tx('+{n} offen – ziehen', { n: G.pendingDraw })); return; }
+  if (G.pendingSkip) { d.innerHTML = esc(tx('Pause offen – mit Pause weitergeben oder aussetzen')); return; }
   if (T.any) { d.innerHTML = esc(tx('Mixtape: jetzt passt alles')); return; }
   if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <span class="chip dec" style="--dc:var(--d${G.wish})">${esc(decName(G.wish))}</span>`; return; }
   const top = Encore.top(G);
@@ -231,7 +253,7 @@ function layoutHand() {
     info.classList.remove('hidden'); $('#status').classList.add('hidden');
   } else { info.classList.add('hidden'); $('#status').classList.remove('hidden'); }
 }
-const actHelp = c => ({ rewind: tx('Richtung dreht sich'), pause: tx('Der Nächste setzt aus'), plus2: tx('Der Nächste zieht 2'),
+const actHelp = c => ({ rewind: tx('Richtung dreht sich'), pause: tx('Der Nächste setzt aus'), plus2: tx('Der Nächste zieht 2'), plus4: tx('Passt immer – der Nächste zieht 4'),
   feature: tx('Gleich noch eine Karte'), remix: tx('Du wünschst ein Jahrzehnt'), mixtape: tx('Danach passt alles') })[c.type];
 /** welche Karte liegt unter dem Finger/der Maus? (nach Mitte der Karten – fühlt sich beim Wischen am ruhigsten an) */
 function handIndexAt(x) {
@@ -256,6 +278,7 @@ function renderHand() {
     }
     n.classList.toggle('fits-hint', G.level === 'easy' && myTurn && Encore.fits(G, c));
     n.classList.toggle('sel', c.id === sel);
+    n.classList.toggle('new', c.id === newId);
     n.classList.remove('nope'); n.style.visibility = '';
     return n;
   });
@@ -267,20 +290,22 @@ function renderHand() {
   layoutHand();
 }
 function renderBar() {
-  const me = G.players[ME], myTurn = G.turn === ME && G.winner == null;
-  const b = $('#btnDraw');
-  b.textContent = G.pendingDraw > 0 && myTurn ? tx('{n} Karten ziehen', { n: G.pendingDraw }) : (myTurn && (G.drewThisTurn || G.extra)) ? tx('Fertig') : tx('Ziehen');
+  const me = G.players[ME], myTurn = G.turn === ME && G.winner == null, b = $('#btnDraw');
+  const pend = myTurn && (G.pendingDraw > 0 || G.pendingSkip);
+  b.textContent = !myTurn ? tx('Ziehen') : G.pendingDraw > 0 ? tx('+{n} ziehen', { n: G.pendingDraw }) : G.pendingSkip ? tx('Aussetzen')
+    : G.extra ? tx('Fertig') : G.drewThisTurn ? tx('Behalten') : tx('Ziehen');
   b.disabled = !myTurn || busy;
-  $('#deck').disabled = !myTurn || busy || G.drewThisTurn || G.extra;
+  b.classList.toggle('warn', pend);
+  $('#deck').disabled = !myTurn || busy || G.drewThisTurn || G.extra || G.pendingSkip;
   $('#deck').classList.toggle('can', myTurn && !busy && !G.drewThisTurn && !G.extra && (G.pendingDraw > 0 || (G.level === 'easy' && !me.hand.some(c => Encore.fits(G, c)))));
   $('#deck').classList.toggle('empty', !G.draw.length);
   $('#deckN').textContent = G.draw.length;
   const canPlay = myTurn && !busy && sel != null && me.hand.some(c => c.id === sel);
   $('#btnPlay').classList.toggle('hidden', !canPlay);
-  b.classList.toggle('ghost', canPlay);
+  b.classList.toggle('ghost', canPlay && !pend);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
-  $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · du hast {p} von {g} Punkten', { n: match.round, p: match.totals[ME], g: GOAL }) : '';
+  $('#pts').textContent = match.round > 1 || match.totals.some(Boolean) ? tx('Runde {n} · du hast {p} von {g} Punkten', { n: match.round, p: match.totals[ME], g: goal() }) : '';
 }
 function renderAll() { renderOpps(); renderTarget(); renderHand(); renderBar(); }
 function status(html) { $('#status').innerHTML = html; }
@@ -292,7 +317,7 @@ const nameOf = pid => pid === ME ? tx('Du') : G.players[pid].name;
 const fx = (eff, pid) => {
   const nx = G.players[G.turn];
   return { rewind: tx('Richtung dreht sich'), pause: tx('{name} setzt aus', { name: nameOf(Encore.next(G, pid)) }),
-    plus2: tx('+{n} für {name}', { n: G.pendingDraw, name: nameOf(nx.id) }), remix: tx('Remix-Wunsch: {d}', { d: decName(G.wish) }),
+    plus2: tx('+{n} für {name}', { n: G.pendingDraw, name: nameOf(nx.id) }), plus4: tx('+{n} für {name}', { n: G.pendingDraw, name: nameOf(nx.id) }), remix: tx('Remix-Wunsch: {d}', { d: decName(G.wish) }),
     mixtape: tx('Jetzt passt alles'), feature: tx('Feature: gleich noch eine Karte') }[eff] || '';
 };
 
@@ -314,10 +339,10 @@ function newRound() {
   const spare = ['🎷', '🎺', '🥁'].filter(e => e !== match.me.emoji);   // kein Gegner mit demselben Avatar wie du
   const players = [{ name: match.me.name, emoji: match.me.emoji, bot: null },
     ...BOTS.slice(0, opt.opps).map(([name, emoji], i) => ({ name, emoji: emoji === match.me.emoji ? spare[i] : emoji, bot }))];
-  G = Encore.newGame({ cards: CARDS, players, level: opt.level, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  G = Encore.newGame({ cards: CARDS, players, level: opt.level, rules: opt.rules, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   // Wer anfängt, wechselt je Runde
   G.turn = (match.round - 1) % players.length;
-  busy = false; sel = null; preCalled = false; clearTimeout(catchTimer); gen++;
+  busy = false; sel = null; newId = null; preCalled = false; clearTimeout(catchTimer); gen++;
   document.body.classList.add('playing'); $('#home').classList.add('hidden'); $('#table').classList.remove('hidden'); $('#btnQuit').classList.remove('hidden');
   hidePickers(); renderTop(true); renderAll();
   status(G.turn === ME ? (match.round === 1 ? tx('Du fängst an – wisch über deine Karten, nach oben schieben legt ab.') : tx('Du fängst an – tipp eine Karte an.')) : tx('{name} fängt an.', { name: G.players[G.turn].name }));
@@ -336,8 +361,14 @@ function renderHeroCards() {
   $('.hero-cards').innerHTML = [cardHTML({ k: 'act', type: 'remix', dec: null, id: 0 }), cardHTML({ ...hit, k: 'song', dec: Encore.decOf(hit.y), id: 0 }),
     cardHTML({ k: 'act', type: 'plus2', dec: 1980, id: 0 })].join('');
 }
+function renderHouse() {
+  const r = { ...Encore.RULES, ...opt.rules };
+  document.querySelectorAll('[data-rule]').forEach(i => i.checked = !!r[i.dataset.rule]);
+  const on = Object.keys(Encore.RULES).filter(k => r[k] !== Encore.RULES[k]).length;
+  $('#houseSum').textContent = on ? tx('{n} geändert', { n: on }) : tx('Standard');
+}
 function renderHome() {
-  renderHeroCards();
+  renderHeroCards(); renderHouse();
   document.querySelectorAll('#segLevel button').forEach(b => b.classList.toggle('on', b.dataset.level === opt.level));
   document.querySelectorAll('#segOpps button').forEach(b => b.classList.toggle('on', +b.dataset.opps === opt.opps));
   updMusicBtn();
@@ -359,7 +390,8 @@ function onCard(id) {
 function tryPlay(id) {
   const c = G.players[ME].hand.find(x => x.id === id); if (!c) return;
   const real = Encore.reasons(G, c), T = Encore.target(G);
-  if (G.pendingDraw > 0 && !(c.k === 'act' && c.type === 'plus2')) return nope(id, tx('Erst die +{n}: mit +2 kontern oder ziehen', { n: G.pendingDraw }));
+  if (G.pendingDraw > 0 && !(G.rules.stack && c.k === 'act' && Encore.DRAWS[c.type])) return nope(id, G.rules.stack ? tx('Erst die +{n}: weitergeben oder ziehen', { n: G.pendingDraw }) : tx('Erst die +{n} ziehen', { n: G.pendingDraw }));
+  if (G.pendingSkip && !(c.k === 'act' && c.type === 'pause')) return nope(id, tx('Erst die Pause: weitergeben oder aussetzen'));
   // Sichtbares (Aktionen, Leicht, schon aufgedeckte Karten): passt nicht → kein Strafzug, nur Hinweis
   if (!isHidden(c) || T.any) {
     if (!real.length) return nope(id, tx('Passt nicht'));
@@ -388,33 +420,36 @@ async function doPlay(id, reason, wish) {
   const from = node.getBoundingClientRect(), hidden = isHidden(c), my = gen;
   const r = Encore.play(G, ME, id, reason, wish);
   if (r.invalid) return nope(id, tx('Passt nicht'));
-  busy = true; sel = null;
+  busy = true; sel = null; newId = null;
   node.style.visibility = 'hidden';
   Sfx.needle();
-  await fly(cardHTML(c, { hidden }), from, slotRect(), { spin: -200 });
+  await fly(cardHTML(c, { hidden }), from, slotRect(), { r1: topRot(c) });
   if (my !== gen) return;
   if (r.ok) {
-    renderTop();
-    if (hidden) { await sleep(120); await flipTo($('#slot .card'), cardHTML(c)); $('#slot .card').style.setProperty('--r', (((c.id * 37) % 15) - 7) + 'deg'); }
+    let top = renderTop(); settle(top);
+    if (hidden) { await sleep(90); top = await flipTo(top, cardHTML(c)); top.style.setProperty('--r', topRot(c) + 'deg'); }
     land(c); Sfx.good();
     if (preCalled && me.hand.length === 1) { Encore.callEncore(G, ME); }
     preCalled = false;
     const what = c.k === 'song' && G.level !== 'easy' ? `<span class="good">${esc(tx('Richtig!'))}</span> ${esc(c.y)} · ${esc(tx(GENRE[c.g]))}` : '';
     status([what, ...(r.effects || []).map(e => esc(fx(e, ME)))].filter(Boolean).join(' · ') || '&nbsp;');
     renderOpps(); showEffects(r.effects, ME);
+    renderHand();
     if (r.won) return endRound();
   } else {
-    // falsch: Karte zeigt sich kurz, kommt zurück + 2 Strafkarten
+    // falsch: Karte zeigt sich (dreht sich um), wackelt, fliegt zurück + 2 Strafkarten
     Sfx.bad();
-    const wrong = el(cardHTML(c, { cls: 'bad' })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(8deg) translate(10px,6px)';
+    let wrong = el(cardHTML(c, { hidden, cls: 'bad' })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(8deg) translate(10px,6px)';
     $('#slot').appendChild(wrong);
-    if (hidden) { wrong.style.cssText += ';'; }
+    if (hidden) wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
+    wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380, easing: 'ease-in-out' });
     status(`<span class="bad">${esc(tx('Daneben!'))}</span> ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} – ${esc(tx('Karte zurück, 2 Strafkarten'))}`);
     await sleep(1300); if (my !== gen) return;
     const wr = wrong.getBoundingClientRect(); wrong.remove();
-    await fly(cardHTML(c), wr, handRect(), { dur: 380 });
-    renderHand();
-    await drawAnim(ME, r.penalty.length);
+    const to = handSlot(c.id);
+    await fly(cardHTML(c), wr, to.rect, { dur: 460 });
+    to.show();
+    await drawAnim(ME, r.penalty);
   }
   if (my !== gen) return;
   busy = false; renderAll();
@@ -427,39 +462,67 @@ function land(c) {
   else land.t = setTimeout(() => p.classList.remove('spin'), 1500);
 }
 const slotRect = () => { const s = $('#slot .card') || $('#slot'); return s.getBoundingClientRect(); };
-const handRect = () => { const h = $('#hand').getBoundingClientRect(), cw = $('#hand .card')?.offsetWidth || 90; return new DOMRect(h.left + h.width / 2 - cw / 2, h.bottom - cw * 1.5, cw, cw * 1.5); };
 const deckRect = () => $('#deck').getBoundingClientRect();
-const chipRect = pid => { const c = $(`.opp[data-pid="${pid}"] .av`); const r = c.getBoundingClientRect(); return new DOMRect(r.left, r.top, r.width * .8, r.width * 1.1); };
+const chipRect = pid => { const c = $(`.opp[data-pid="${pid}"] .av`); const r = c.getBoundingClientRect(); return new DOMRect(r.left + r.width * .2, r.top, r.width * .6, r.width * .9); };
+/** Endlage einer Karte in der Hand (sie wird dafür schon unsichtbar eingefügt) → { rect, show() } */
+function handSlot(id) {
+  renderHand();
+  const n = $(`#hand .card[data-id="${id}"]`);
+  if (!n) { const h = $('#hand').getBoundingClientRect(); return { rect: new DOMRect(h.left + h.width / 2 - 40, h.bottom - 120, 80, 120), show() {} }; }
+  n.style.visibility = 'hidden'; n.style.transition = 'none'; layoutHand(); const rect = n.getBoundingClientRect(); void n.offsetWidth; n.style.transition = '';
+  return { rect, show() { n.style.visibility = ''; n.animate([{ rotate: 'y 90deg', scale: '1.05' }, { rotate: 'y 0deg', scale: '1' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); } };
+}
 
-/** n Karten vom Stapel zu Spieler pid fliegen lassen (Zustand ist schon gezogen) */
-async function drawAnim(pid, n) {
-  const my = gen;
-  for (let i = 0; i < n; i++) {
+/** gezogene Karten (Zustand ist schon gezogen) vom Stapel fliegen lassen: zu dir genau an ihren Platz, zum Gegner an sein Bild */
+async function drawAnim(pid, cards) {
+  const my = gen, list = Array.isArray(cards) ? cards : Array.from({ length: cards || 0 });
+  for (const c of list) {
+    if (my !== gen) return;
     Sfx.draw();
-    const to = pid === ME ? handRect() : chipRect(pid);
-    fly(cardHTML(null, { back: true }), deckRect(), to, { dur: 380 });
-    await sleep(140);
+    if (pid === ME && c?.id) {
+      const to = handSlot(c.id);
+      await fly(cardHTML(null, { back: true }), deckRect(), to.rect, { dur: 480 });
+      to.show();
+      await sleep(60);
+    } else {
+      fly(cardHTML(null, { back: true }), deckRect(), chipRect(pid), { dur: 520, lift: 1 }).then(() => { if (my === gen) renderOpps(); });
+      await sleep(190);
+    }
   }
-  await sleep(260);
+  await sleep(pid === ME ? 120 : 380);
   if (my !== gen) return;
   renderAll();
 }
 
+let newId = null;   // eben gezogene Karte (markiert „Neu“)
 async function onDraw() {
   if (!myTurn()) return;
-  hidePickers(); sel = null;
+  hidePickers(); sel = null; newId = null;
   const me = G.players[ME];
   if (G.pendingDraw > 0) {
-    busy = true; const n = G.pendingDraw; Encore.draw(G, ME);
+    busy = true; const n = G.pendingDraw; const d = Encore.draw(G, ME);
     status(esc(tx('Du ziehst {n} Karten', { n })));
-    await drawAnim(ME, n);
+    await drawAnim(ME, d);
+  } else if (G.pendingSkip) {
+    Encore.draw(G, ME); status(esc(tx('Du setzt aus.')));
   } else if (G.drewThisTurn || G.extra) {
     Encore.pass(G, ME); status('&nbsp;');
   } else {
-    busy = true; const before = me.hand.length; Encore.draw(G, ME);
-    await drawAnim(ME, me.hand.length - before);
-    if (G.winner == null) status(esc(tx('Passt die neue Karte? Dann leg sie ab – sonst „Fertig“.')));
-    const last = me.hand[me.hand.length - 1]; if (last) { sel = last.id; }
+    busy = true; const d = Encore.draw(G, ME);
+    await drawAnim(ME, d);
+    const last = d[d.length - 1];
+    if (last && G.winner == null) {
+      newId = sel = last.id;
+      const sure = G.level === 'easy' || !isHidden(last);
+      if (sure && !Encore.fits(G, last) && !me.hand.some(c => Encore.fits(G, c))) {
+        // Leicht: passt sicher nicht – kurz zeigen, dann geht es von selbst weiter
+        status(esc(tx('Passt nicht – weiter geht’s.'))); busy = false; renderAll();
+        await sleep(1100);
+        if (G && G.turn === ME && G.drewThisTurn && !busy) { sel = newId = null; Encore.pass(G, ME); renderAll(); runBots(); }
+        return;
+      }
+      status(esc(d.length > 1 ? tx('{n} Karten gezogen – die letzte passt. Ablegen oder behalten?', { n: d.length }) : tx('Neue Karte: ablegen oder behalten?')));
+    }
   }
   busy = false;
   if (G.winner != null) return endRound();
@@ -484,7 +547,7 @@ function armCatch() {
     const d = Encore.catchPlayer(G, ME); if (!d.length) return;
     const who = G.players.find(p => p.id !== ME);
     Sfx.bad(); toast(tx('{name}: „Erwischt!“ – du hast „Zugabe!“ vergessen. +2', { name: who.name }), 3000);
-    await drawAnim(ME, d.length);
+    await drawAnim(ME, d);
     if (G.winner != null) endRound();
   }, G.level === 'hard' ? 2000 : 3000);
 }
@@ -517,10 +580,16 @@ async function botStep() {
     const r = Encore.play(G, pid, m.cardId, m.reason, m.wish);
     if (r.invalid) { Encore.draw(G, pid); return; }   // darf nicht vorkommen – sicherheitshalber weiter
     Sfx.needle();
-    await fly(cardHTML(c), chipRect(pid), slotRect(), { spin: 200, flip: true });
+    // verdeckt vom Gegner zum Teller, dort umdrehen
+    await fly(cardHTML(null, { back: true }), chipRect(pid), slotRect(), { r1: topRot(c), fade: true, dur: 560 });
     if (my !== gen) return;
+    renderOpps();
     if (r.ok) {
-      renderTop(); land(c);
+      const t = renderTop(); t.style.visibility = 'hidden';
+      const back = el(cardHTML(null, { back: true })); back.style.cssText = t.style.cssText; back.style.visibility = ''; back.style.setProperty('--r', topRot(c) + 'deg');
+      back.style.position = 'absolute'; $('#slot').appendChild(back);
+      await flipTo(back, cardHTML(c)); $('#slot .card:last-child')?.remove(); t.style.visibility = ''; settle(t);
+      land(c);
       const what = c.k === 'song' ? `<b>${esc(p.name)}</b>: ${esc(c.t)} – ${esc(c.a)}` : `<b>${esc(p.name)}</b>: ${esc(tx(ACT[c.type][1]))}`;
       status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
       renderOpps(); showEffects(r.effects, pid);
@@ -532,19 +601,23 @@ async function botStep() {
       renderAll(); await sleep(r.effects?.length ? 1100 : 750);   // Karte erst wirken lassen
     } else {
       Sfx.bad();
-      const wrong = el(cardHTML(c, { cls: 'bad' })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(-8deg) translate(-10px,6px)';
+      let wrong = el(cardHTML(null, { back: true })); wrong.style.position = 'absolute'; wrong.style.transform = 'rotate(-8deg) translate(-10px,6px)';
       $('#slot').appendChild(wrong);
+      wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
+      wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380 });
       status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} · +2`);
-      await sleep(1100); if (my !== gen) return;
+      await sleep(1200); if (my !== gen) return;
       const wr = wrong.getBoundingClientRect(); wrong.remove();
-      await fly(cardHTML(null, { back: true }), wr, chipRect(pid), { dur: 360 });
-      await drawAnim(pid, r.penalty.length);
+      await fly(cardHTML(null, { back: true }), wr, chipRect(pid), { dur: 460, lift: 1 });
+      await drawAnim(pid, r.penalty);
     }
   } else if (m.type === 'draw') {
-    const before = p.hand.length, pend = G.pendingDraw;
-    Encore.draw(G, pid);
+    const pend = G.pendingDraw, skip = G.pendingSkip;
+    const d = Encore.draw(G, pid);
     if (pend) { status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: pend }))); chipSay(pid, '+' + pend, 'warn'); }
-    await drawAnim(pid, p.hand.length - before);
+    else if (skip) { status(esc(tx('{name} setzt aus', { name: p.name }))); chipSay(pid, tx('setzt aus'), 'warn'); await sleep(700); return; }
+    else if (d.length > 1) status(esc(tx('{name} zieht {n} Karten', { name: p.name, n: d.length })));
+    await drawAnim(pid, d);
     await sleep(350);
   } else {
     Encore.pass(G, pid);
@@ -554,7 +627,8 @@ async function botStep() {
 }
 
 // ---------- Rundenende ----------
-const GOAL = 100;   // Spiel bis 100 Punkte (Konzept)
+// Spielziel wächst mit der Zahl der Gegner (mehr Gegner = mehr Restkarten je Runde): 1 → 100, 2 → 150, 3 → 200
+const goal = () => 50 + 50 * ((match?.totals.length || 2) - 1);
 async function endRound() {
   if (!G || G.ended) return; G.ended = true;
   busy = true; clearTimeout(catchTimer); hidePickers();
@@ -562,21 +636,21 @@ async function endRound() {
   renderAll(); await sleep(700); if (my !== gen) return;
   const w = G.winner, pts = G.roundPoints || 0;
   match.totals[w] += pts;
-  const iWon = w === ME, over = match.totals[w] >= GOAL;
+  const iWon = w === ME, over = match.totals[w] >= goal();
   match.over = over;
   iWon ? Sfx.win() : Sfx.lose();
   $('#endEmoji').textContent = iWon ? '🏆' : G.players[w].emoji;
   $('#endTitle').textContent = over ? (iWon ? tx('Du gewinnst das Spiel!') : tx('{name} gewinnt das Spiel.', { name: G.players[w].name }))
     : iWon ? tx('Zugabe! Du gewinnst die Runde.') : tx('{name} gewinnt die Runde.', { name: G.players[w].name });
   $('#endAgain').textContent = over ? tx('Neues Spiel') : tx('Nächste Runde');
-  $('#endGoal').textContent = over ? '' : tx('Gespielt wird bis {n} Punkte.', { n: GOAL });
+  $('#endGoal').textContent = over ? '' : tx('Gespielt wird bis {n} Punkte.', { n: goal() });
   const right = G.log.filter(l => l.pid === ME && l.card.k === 'song' && G.level !== 'easy');
   $('#endText').textContent = [G.dry ? tx('Der Stapel ist leer – die wenigsten Karten gewinnen.') : '', tx('+{n} Punkte aus den Karten der anderen.', { n: pts }),
     right.length ? tx('Richtig eingeordnet: {r} von {n}', { r: right.filter(l => l.ok).length, n: right.length }) : ''].filter(Boolean).join(' ');
   $('#endList').innerHTML = G.players.map(p => ({ p, t: match.totals[p.id] })).sort((a, b) => b.t - a.t).map(({ p, t }) =>
     `<div class="${p.id === w ? 'win' : ''}"><span class="em">${p.emoji}</span><span class="who">${esc(p.id === ME ? tx('Du') : p.name)}
       <small>${p.id === w ? esc(tx('+{n} Punkte', { n: pts })) : esc(tx('{n} Karten übrig', { n: p.hand.length }))}</small>
-      <i class="goal"><i style="width:${Math.min(100, t / GOAL * 100)}%"></i></i></span><b>${t}</b></div>`).join('');
+      <i class="goal"><i style="width:${Math.min(100, t / goal() * 100)}%"></i></i></span><b>${t}</b></div>`).join('');
   $('#endDlg').showModal();
 }
 
@@ -595,6 +669,7 @@ function ask(text, ok, { title = '' } = {}) {
 
 // ---------- Bedienung ----------
 $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; opt.level = b.dataset.level; LS.set('level', opt.level); renderHome(); };
+$('#house').onchange = e => { const i = e.target.closest('[data-rule]'); if (!i) return; opt.rules = { ...opt.rules, [i.dataset.rule]: i.checked }; LS.set('rules', opt.rules); Sfx.tap(); renderHouse(); };
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
 $('#btnStart').onclick = () => startMatch().catch(err => { console.error(err); toast(tx('Karten konnten nicht geladen werden')); });
 // Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern, nach oben wischen = ablegen
@@ -655,6 +730,9 @@ $('#btnRules').onclick = openRules;
 $('#rulesDlg [data-close]').onclick = () => $('#rulesDlg').close();
 $('#btnMusic').onclick = () => { opt.music = !opt.music; LS.set('music', opt.music); updMusicBtn(); if (!opt.music) Music.stop(); else if (G) Music.play([...G.pile].reverse().find(c => c.k === 'song')); };
 addEventListener('resize', () => { if (G) layoutHand(); });
+// Plattenteller antippen: Song anhalten / wieder abspielen
+Music.onState = on => { $('#tt').classList.toggle('playing', on); $('#platter').classList.toggle('spin', on || $('#platter').classList.contains('spin') && on); };
+$('#tt').onclick = () => { if (!G) return; const song = [...G.pile].reverse().find(c => c.k === 'song'); Sfx.tap(); Music.toggle(song); };
 // Tastatur am Computer: ←/→ Karte wählen, Eingabe/Leertaste ablegen, Z ziehen bzw. fertig
 addEventListener('keydown', e => {
   if (!G || $('#table').classList.contains('hidden') || document.querySelector('dialog[open]') || e.target.matches?.('input,select,textarea')) return;

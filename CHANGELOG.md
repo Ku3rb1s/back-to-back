@@ -1,5 +1,13 @@
 # Neuerungen
 
+## 0.6.0 – 29.11.2026
+- Hausregeln auf der Startseite: Strafen weitergeben (+2/+4), ziehen bis eine passt, Pause weitergeben, Mashup +4 (neue Karte).
+- Ziehen neu: die gezogene Karte fliegt genau an ihren Platz, dreht sich um und ist als „Neu“ markiert; „Ablegen“ oder „Behalten“. Auf Leicht geht es automatisch weiter, wenn sie nicht passt. Strafen und Aussetzen haben eigene Knöpfe.
+- Weichere Animationen: Karten fliegen im Bogen, Gegnerkarten kommen verdeckt und drehen sich auf dem Teller um, falsche Karten wackeln.
+- Song anhalten: Plattenteller antippen (Knopf unten links).
+- Spielziel wächst mit der Zahl der Gegner (100/150/200).
+- Behoben: Gegnerzug konnte hängen bleiben, wenn eine Animation ihr Ende nicht meldete.
+
 ## 0.5.0 – 29.11.2026
 - Kein Flackern mehr: Karten der Hand werden wiederverwendet statt bei jedem Zug neu aufgebaut (Cover laden nicht neu), neue Karten gleiten herein.
 - Nichts überlappt mehr: Größen richten sich nach Breite und Höhe, Punkte als Zeile unter den Gegnern, Infos zur gewählten Karte an Stelle der Statuszeile, Karte auf dem Teller in voller Höhe.

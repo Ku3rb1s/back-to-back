@@ -239,3 +239,37 @@ body.playing main{padding-bottom:0}
 .end-list .goal i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--enc1),var(--enc2));transition:width .8s cubic-bezier(.3,1,.5,1)}
 .end-goal{font-size:.82rem!important;color:var(--muted);font-weight:500!important;margin:-8px 0 14px!important}
 .end-goal:empty{display:none}
+
+/* ---------- Hausregeln (Startseite) ---------- */
+.house{margin-top:16px;text-align:left;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.house summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;font-weight:700}
+.house summary::-webkit-details-marker{display:none}
+.house summary small{margin-left:auto;color:var(--muted);font-weight:600;font-size:.82rem}
+.house summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .25s}
+.house[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.hrow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.hrow>span:first-child{flex:1;min-width:0}
+.hrow b{display:block;font-weight:700;font-size:.95rem}
+.hrow small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3;margin-top:2px}
+
+/* ---------- Ziehen / Behalten / Strafe ---------- */
+.bar .big.warn{background:linear-gradient(180deg,#ffc24d,#f59e0b);color:#1a1200;box-shadow:0 10px 26px -12px rgba(245,158,11,.8)}
+.hand .card.new{box-shadow:0 0 0 2.5px var(--warn),0 0 24px -6px var(--warn),0 22px 34px -12px #000}
+.hand .card.new .ix{display:none}
+.hand .card.new::before{content:"NEU";box-shadow:none;inset:auto auto auto 0;left:50%;top:calc(var(--cw)*.05);transform:translateX(-50%);
+  width:auto;height:auto;padding:2px 8px;border-radius:99px;background:var(--warn);color:#1a1200;font-size:calc(var(--cw)*.085);font-weight:900;letter-spacing:.06em;z-index:3}
+
+/* ---------- Plattenteller: Song anhalten ---------- */
+.tt{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tt .pp{position:absolute;left:4%;bottom:4%;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;z-index:3;
+  background:rgba(var(--surf),.8);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 16px -6px #000;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tt .pp svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none}
+.tt .pp .i-play{fill:#fff;stroke:none}
+.tt .pp .i-pause{display:none}
+.tt.playing .pp .i-play{display:none}
+.tt.playing .pp .i-pause{display:block}
+@media (hover:hover){.tt:hover .pp{transform:scale(1.08)}}
+.tt .pp{transition:transform .2s}
+
+/* Flüge: eigene Ebene, damit nichts ruckelt */
+.flyer{will-change:transform,opacity;backface-visibility:hidden}
