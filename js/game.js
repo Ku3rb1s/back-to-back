@@ -1,5 +1,5 @@
 /* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.12.1';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -230,7 +230,7 @@ function renderTarget() {
   if (T.any) { d.innerHTML = esc(tx('Mixtape: jetzt passt alles')); return; }
   if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <i class="dot" style="--dc:var(--d${G.wish})"></i><b>${esc(decName(G.wish))}</b>`; return; }
   const top = Encore.top(G);
-  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(timeRange(T))}</b>`, ...(T.g ? [`<b>${esc(tx(GENRE[T.g] || T.g))}</b>`] : []),
+  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(timeRange(T))}</b>`, ...(T.ad ? [`<i class="dot" style="--dc:var(--d${T.ad})"></i><b>${esc(decName(T.ad))}</b>`] : []), ...(T.g ? [`<b>${esc(tx(GENRE[T.g] || T.g))}</b>`] : []),
     `<b>${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</b>`, ...(T.l ? [`<b title="${esc(landName(T.l))}">${flag(T.l)}</b>`] : [])];
   if (top.k === 'act' && top.dec) parts.push(`<b>${esc(tx(ACT[top.type][1]))}</b>`);
   d.innerHTML = `<span class="lbl">${esc(tx('Passt:'))}</span> ${parts.join('<span class="sep">·</span>')}`;

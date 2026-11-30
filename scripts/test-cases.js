@@ -59,6 +59,10 @@ const give = (s, pid, ...cs) => { s.players[pid].hand.push(...cs); return cs; };
 { const s = game(); const [a] = give(s, 0, act('mixtape')); E.play(s, 0, a.id); t('Mixtape: alles passt', E.fits(s, s.players[1].hand[0])); }
 // Nach Aktion gilt der Song darunter
 { const s = game(); const [a] = give(s, 0, act('rewind', 1980)); E.play(s, 0, a.id); const [b] = give(s, 2, song(1999, 'pop')); t('nach Aktion gilt das Genre des Songs darunter', E.fits(s, b)); }
+// Jahrzehnt auf der Aktionskarte zählt auch (wie die Farbe bei UNO) – der Song darunter weiter
+{ const s = game(); s.pile.push(act('rewind', 2010)); const [a, b, c] = give(s, 0, song(2015, 'dance'), song(1992, 'rnb'), song(1983, 'rnb'));
+  t('Aktion 2010er: 2010er-Song passt', E.fits(s, a)); t('Aktion 2010er: 90er-R&B passt nicht', !E.fits(s, b)); t('Aktion 2010er: 80er (Song darunter) passt weiter', E.fits(s, c));
+  const [d] = give(s, 0, act('pause', 2010)); t('Aktion 2010er: 2010er-Aktion passt', E.fits(s, d)); }
 // Ziehen: nur die gezogene Karte darf danach gelegt werden
 { const s = game(); const [old] = give(s, 0, song(1981, 'rock')); s.draw.push(song(1984, 'rock')); E.draw(s, 0);
   t('nach dem Ziehen: alte Karte abgelehnt', E.play(s, 0, old.id).invalid); t('nach dem Ziehen: neue Karte erlaubt', E.play(s, 0, s.players[0].hand[s.players[0].hand.length - 1].id).ok); }

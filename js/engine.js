@@ -6,7 +6,7 @@
              feature (gleich nochmal ablegen), remix (Jahrzehnt wünschen, passt immer), mixtape (passt immer, danach alles erlaubt)
    Passen:  Song auf Song = gleiches Jahrzehnt ODER gleiches Genre ODER gleicher Interpret.
             Normale Aktion (rewind/pause/plus2/feature) trägt ein Jahrzehnt: passt auf dasselbe Jahrzehnt oder dieselbe Aktion.
-            Nach einer Aktion gilt weiter der Song darunter.
+            Nach einer Aktion gilt weiter der Song darunter – und dazu das Jahrzehnt der Aktionskarte.
    Hausregeln (rules, alle wählbar): stack – +2/+4 mit eigener +2/+4 weitergeben (Standard an) · drawUntil – ziehen, bis eine Karte passt
             · pauseCounter – Pause mit eigener Pause weitergeben · mashup – zusätzlich zwei „Mashup +4“ (passt immer, Nächster zieht 4)
    Stapel leer: die Runde endet, wer am wenigsten Karten hat, gewinnt (kein Neumischen – so bleibt eine Runde kurz).
@@ -83,10 +83,12 @@ const Encore = (() => {
   function target(s) {
     if (s.open) return { any: true };
     if (s.wish) return { dec: s.wish };
-    // nach einer Aktion gilt weiter der Song darunter (Jahrzehnt, Genre, Interpret) – oder dieselbe Aktion
+    // nach einer Aktion gilt weiter der Song darunter (Jahrzehnt, Genre, Interpret) – dazu das Jahrzehnt auf der Aktion (ad) oder dieselbe Aktion
     const t = top(s), song = [...s.pile].reverse().find(c => c.k === 'song');
-    return { dec: song.dec, y: song.y, g: s.theme ? null : song.g, a: artistKey(song.a), l: s.land !== false ? song.l || null : null,
-      w: s.rules.word ? titleWords(song.t) : null, act: t.k === 'act' ? t.type : null };
+    const T = { dec: song.dec, y: song.y, g: s.theme ? null : song.g, a: artistKey(song.a), l: s.land !== false ? song.l || null : null,
+      w: s.rules.word ? titleWords(song.t) : null, act: t.k === 'act' ? t.type : null, ad: null };
+    if (t.k === 'act' && t.dec && !decFits(s, { dec: t.dec }, T)) T.ad = t.dec;   // nur, wenn es nicht ohnehin passt
+    return T;
   }
 
   /** Grund, warum eine Karte passt (wahr): 'dec' | 'genre' | 'artist' | 'act' | 'wild' | 'any' – oder null */
@@ -115,6 +117,7 @@ const Encore = (() => {
   /** passt die Zeit? c und T mit dec (und y bei Songs) – je nach Kategorie: Jahrzehnt, Nachbar-Jahrzehnt, Jahr ±2 oder gleiches Jahr */
   function decFits(s, c, T) {
     if (c.dec == null || T.dec == null) return false;
+    if (T.ad && c.dec === T.ad) return true;   // Jahrzehnt auf der Aktionskarte obendrauf (wie die Farbe bei UNO)
     if (s.mode === 'decade') return Math.abs(c.dec - T.dec) <= 10;
     if (s.mode === 'year2' && c.y && T.y) return Math.abs(c.y - T.y) <= 2;
     if (s.mode === 'year' && c.y && T.y) return c.y === T.y;

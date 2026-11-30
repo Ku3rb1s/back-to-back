@@ -1,5 +1,8 @@
 # Neuerungen
 
+## 0.12.1 – 30.11.2026
+- Das Jahrzehnt auf einer Aktionskarte zählt jetzt mit: liegt z. B. ein Rewind „2010er“ oben, passen 2010er-Songs – und weiter alles, was zum Song darunter passt.
+
 ## 0.12.0 – 30.11.2026
 - Keine Rückfrage mehr beim Ablegen verdeckter Karten („Passt das Jahrzehnt?“ verriet, dass nichts Sichtbares passt) – die Karte wird einfach gelegt, es zählt jeder Grund, der stimmt.
 - Computer-Gegner passen jetzt zur Stufe: auf Leicht wissen sie wenig und übersehen manchmal eine Karte, auf Schwer wissen sie viel und raten selten (vorher spielten sie auf Leicht fehlerlos).
