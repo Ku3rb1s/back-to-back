@@ -358,23 +358,38 @@ button.wide{width:100%}
 .hand .card.sel .band,.hand .card.foc .band,.hand .card.carry .band,.hand .card.sel .lab,.hand .card.foc .lab,.hand .card.carry .lab{filter:none}
 .hand .card.fits-hint{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--enc1) 45%,transparent),0 10px 24px -12px #000}
 
-/* Stapel (Startseite) und Auswahl wie die Kategorien in Needle Drop */
-.stack-btn{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;text-align:left;color:var(--text);
-  background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.stack-btn>i{width:12px;height:36px;border-radius:6px;flex:none;background:var(--cc)}
-.stack-btn b{display:block;font-weight:800;font-size:1rem}
-.stack-btn small{display:block;color:var(--muted);font-size:.8rem;margin-top:1px;line-height:1.3}
-.stack-btn .chev{width:18px;height:18px;opacity:.5;flex:none}
-.stack-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.stack-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:74px;padding:10px 12px;border-radius:14px;
-  text-align:left;color:#fff;overflow:hidden;background:linear-gradient(150deg,color-mix(in srgb,var(--cc) 70%,#000 10%),color-mix(in srgb,var(--cc) 35%,#111 65%));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-.stack-tile b{font-weight:800;font-size:.98rem;line-height:1.15;text-shadow:0 1px 3px rgba(0,0,0,.35)}
-.stack-tile small{font-size:.72rem;opacity:.85;line-height:1.25}
-.stack-tile.on{box-shadow:0 0 0 2.5px #fff,inset 0 1px 0 rgba(255,255,255,.18)}
-.stack-btn{justify-content:flex-start;white-space:normal;font-size:1rem;font-weight:400;min-height:60px}
-.stack-btn .grow{flex:1;min-width:0;display:block}
-.stack-btn small{white-space:normal}
+/* Stapel wie die Kategorien in Needle Drop: Mix oben, Reiter, kompakte Kacheln mit farbigem Symbol */
+.stacks{margin-top:8px}
+.stack-mix{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;text-align:left;white-space:normal;
+  background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.1));color:var(--text);font-weight:400;font-size:1rem;min-height:58px}
+.stack-mix .grow{flex:1;min-width:0;display:block}
+.stack-mix b{display:block;font-weight:800;font-size:1rem}
+.stack-mix small{display:block;color:var(--muted);font-size:.8rem;margin-top:1px;line-height:1.3}
+.mix-ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;color:#fff;
+  background:conic-gradient(from 210deg,#22d3c5,#a78bfa,#ff5fb0,#facc15,#22d3c5);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.mix-ic .ic{width:20px;height:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.stack-mix.on{border-color:var(--enc1);background:color-mix(in srgb,var(--enc1) 14%,rgba(255,255,255,.04));box-shadow:0 0 0 1px var(--enc1) inset}
+.stacks .cat-tabs{margin-top:10px}
+.stacks .cat-tabs button{font-size:.88rem;padding:.6em .3em}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tiles.dec{grid-template-columns:repeat(7,1fr)}
+.tile{display:flex;align-items:center;flex-direction:row;justify-content:flex-start;gap:10px;padding:10px 12px;border-radius:14px;white-space:normal;text-align:left;
+  background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.1));color:var(--text);font-weight:600;font-size:.92rem;line-height:1.2;min-height:54px}
+.tile-ic{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--c);color:var(--ci,#fff);
+  font-family:Outfit,system-ui,sans-serif;font-weight:900;font-size:.82rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.tile-ic b{font-weight:900}
+.tile-ic .ic{width:18px;height:18px}
+.tile.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,rgba(255,255,255,.04));box-shadow:0 0 0 1px var(--c) inset}
+.tiles.dec .tile{flex-direction:column;justify-content:center;gap:5px;padding:10px 4px;text-align:center;font-size:.78rem;color:var(--muted)}
+.tiles.dec .tile.on{color:var(--text)}
+.tiles.dec .tile-ic{width:40px;height:40px;border-radius:11px;font-size:.95rem}
+.stack-info{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;margin:10px 4px 0;font-size:.82rem;color:var(--muted);line-height:1.35}
+.stack-info i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}
+@media (max-width:640px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .tiles.dec{grid-template-columns:repeat(4,1fr)}
+  .stacks .cat-tabs button{font-size:.8rem;padding:.6em .1em}
+}
 
 /* Land als kleine Flagge im Farbband */
 .card .band .fl{font-style:normal;font-size:calc(var(--cw)*.13);line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}

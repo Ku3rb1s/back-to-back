@@ -4,6 +4,9 @@
    Je Kategorie: Kommt fast alles aus einem Land (≥ 60 %, z. B. K-Pop, Schlager), zählt „gleiches Land“ dort nicht (land: false).
    Aufruf: node scripts/build-lands.js */
 const fs = require('fs'), path = require('path');
+// jede Anfrage höchstens 20 s (mb.js wartet sonst ewig, wenn MusicBrainz nicht antwortet – dann wiederholt es von selbst)
+const _fetch = globalThis.fetch;
+globalThis.fetch = (u, o = {}) => _fetch(u, { ...o, signal: o.signal || AbortSignal.timeout(20000) });
 const ROOT = path.join(__dirname, '..');
 const { mbJson, normStr } = require(path.join(ROOT, '..', 'Gold-Record', 'scripts', 'mb.js'));
 const cacheF = path.join(__dirname, '.cache', 'lands.json');

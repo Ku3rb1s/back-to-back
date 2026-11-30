@@ -1,5 +1,8 @@
 # Neuerungen
 
+## 0.11.1 – 30.11.2026
+- Stapel wie die Kategorien in Needle Drop direkt auf der Startseite: Mix oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und Kacheln mit farbigem Symbol.
+
 ## 0.11.0 – 30.11.2026
 - Neuer Name: **Back to Back**. Bei der letzten Karte ruft man weiter „Zugabe!“.
 - Stapel wie in Needle Drop: Jahrzehnte (60er bis 2020er), International (Pop, Hip-Hop & Rap, R&B, Rock, EDM, Latin, K-Pop, Country, Indie), Afro House und Afrobeats, Deutschrap und Deutsch-Pop, Film & Serien, Disney, Eurovision, Weihnachten (25.11.–6.1. ganz oben), Love Songs, Party-Hits, Musicals und Billionärs Club – bis zu 200 Karten je Stapel. Leicht nimmt die bekanntesten 40 %, Normal 70 %, Schwer alle.

@@ -1,5 +1,5 @@
 /* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.11.1';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -408,25 +408,30 @@ function renderHouse() {
   const on = Object.keys(Encore.RULES).filter(k => r[k] !== Encore.RULES[k]).length;
   $('#houseSum').textContent = on ? tx('{n} geändert', { n: on }) : tx('Standard');
 }
+// Stapel-Auswahl wie in Needle Drop: Mix ganz oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und farbige Kacheln mit Symbol
+const STACK_TABS = [['decades', 'Jahrzehnte'], ['genres', 'Genres'], ['special', 'Spezial']];
+const tabOf = g => g === 'decades' ? 'decades' : g === 'special' ? 'special' : 'genres';
+const CAT_ICON = { pop: 'star', rap: 'mic', rnb: 'heart', rock: 'guitar', edm: 'wave', latin: 'sun', kpop: 'bolt', country: 'music', indie: 'palette',
+  afrohouse: 'wave', afrobeats: 'trend', derap: 'mic', depop: 'star', film: 'clapper', disney: 'castle', esc: 'globe', christmas: 'snow',
+  love: 'heart', party: 'party', musical: 'film', billion: 'diamond' };
+const xmasSeason = () => { const d = new Date(); return (d.getMonth() === 10 && d.getDate() >= 25) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
+const ink = hex => { const n = parseInt(String(hex).slice(1), 16), L = (.2126 * ((n >> 16) & 255) + .7152 * ((n >> 8) & 255) + .0722 * (n & 255)) / 255; return L > .62 ? '#16130a' : '#fff'; };
+let stackTab = null;
 function renderThemes() {
-  const c = catOf(opt.theme);
-  $('#stackName').textContent = c ? tx(c.name) : tx('Mix');
-  $('#stackSub').textContent = c ? [c.sub ? tx(c.sub) : '', tx(MODE_INFO[c.mode] || '')].filter(Boolean).join(' · ') : tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret');
-  $('#stackBtn').style.setProperty('--cc', c?.color || 'var(--enc1)');
-}
-async function openStacks() {
-  await loadCatList();
-  const tile = (id, name, sub, color) => `<button class="stack-tile ${(opt.theme || '') === id ? 'on' : ''}" data-cat="${id}" style="--cc:${color}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
-  // Weihnachten: vom 25. November bis 6. Januar ganz oben
-  const d = new Date(), xmas = (d.getMonth() === 10 && d.getDate() >= 25) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
-  const season = xmas ? CATLIST.filter(c => c.id === 'christmas') : [];
-  $('#stackList').innerHTML = (season.length ? `<div class="group-h">${esc(tx('Gerade passend'))}</div><div class="stack-grid">${season.map(c => tile(c.id, tx(c.name), c.sub ? tx(c.sub) : '', c.color)).join('')}</div>` : '') +
-    `<div class="group-h">${esc(tx('Alles'))}</div><div class="stack-grid">${tile('', tx('Mix'), tx('Alle Genres'), '#22d3c5')}</div>` +
-    CAT_GROUPS.map(([g, label]) => {
-      const cs = CATLIST.filter(c => c.group === g && !season.includes(c)); if (!cs.length) return '';
-      return `<div class="group-h">${esc(tx(label))}</div><div class="stack-grid">${cs.map(c => tile(c.id, tx(c.name), c.sub ? tx(c.sub) : '', c.color)).join('')}</div>`;
-    }).join('');
-  $('#stackSheet').showModal();
+  const box = $('#stacks'); if (!box) return;
+  const cats = CATLIST || [], c = catOf(opt.theme);
+  if (!stackTab && CATLIST) stackTab = c ? tabOf(c.group) : (xmasSeason() && cats.some(x => x.id === 'christmas') ? 'special' : 'decades');
+  // Spezial: Weihnachten in der Saison zuerst
+  const tab = stackTab || 'decades';
+  const list = cats.filter(x => tabOf(x.group) === tab).sort((a, b) => tab === 'special' && xmasSeason() ? (b.id === 'christmas') - (a.id === 'christmas') : 0);
+  const icon = x => x.group === 'decades' ? `<b>${esc(x.id)}</b>` : `<svg class="ic"><use href="#i-${CAT_ICON[x.id] || 'music'}"/></svg>`;
+  const info = c ? [c.sub ? tx(c.sub) : '', tx(MODE_INFO[c.mode] || '')].filter(Boolean).join(' · ') : tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret');
+  box.innerHTML = `<button class="stack-mix ${!opt.theme ? 'on' : ''}" data-cat="" type="button"><span class="mix-ic"><svg class="ic"><use href="#i-music"/></svg></span>
+      <span class="grow"><b>${esc(tx('Mix'))}</b><small>${esc(tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret'))}</small></span></button>
+    <div class="seg cat-tabs" role="tablist">${STACK_TABS.map(([t, l]) => `<button type="button" data-tab="${t}" class="${t === tab ? 'on' : ''}">${esc(tx(l))}</button>`).join('')}</div>
+    <div class="tiles${tab === 'decades' ? ' dec' : ''}">${list.map(x => `<button type="button" class="tile${x.id === opt.theme ? ' on' : ''}" data-cat="${x.id}" style="--c:${x.color};--ci:${ink(x.color)}">
+      <span class="tile-ic">${icon(x)}</span><span class="tile-t">${esc(tx(x.name))}</span></button>`).join('')}</div>
+    ${c ? `<div class="stack-info"><i style="--c:${c.color}"></i>${esc(info)}</div>` : ''}`;
 }
 function renderHome() {
   renderHeroCards(); renderHouse(); renderThemes();
@@ -761,11 +766,11 @@ function ask(text, ok, { title = '' } = {}) {
 // ---------- Bedienung ----------
 $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; opt.level = b.dataset.level; LS.set('level', opt.level); renderHome(); };
 $('#house').onchange = e => { const i = e.target.closest('[data-rule]'); if (!i) return; opt.rules = { ...opt.rules, [i.dataset.rule]: i.checked }; LS.set('rules', opt.rules); Sfx.tap(); renderHouse(); };
-$('#stackBtn').onclick = openStacks;
-$('#stackSheet').addEventListener('click', e => {
-  const t = e.target.closest('[data-cat]');
-  if (t) { opt.theme = t.dataset.cat; LS.set('theme', opt.theme); Sfx.tap(); renderThemes(); if (opt.theme) loadCat(opt.theme); $('#stackSheet').close(); return; }
-  if (e.target.closest('[data-close]') || e.target === $('#stackSheet')) $('#stackSheet').close();
+$('#stacks').addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { stackTab = tb.dataset.tab; Sfx.tap(); renderThemes(); return; }
+  const t = e.target.closest('[data-cat]'); if (!t) return;
+  opt.theme = t.dataset.cat; LS.set('theme', opt.theme); Sfx.tap(); renderThemes(); if (opt.theme) loadCat(opt.theme);
 });
 loadCatList().then(() => { if (opt.theme && !catOf(opt.theme)) { opt.theme = ''; LS.set('theme', ''); } renderThemes(); });
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
