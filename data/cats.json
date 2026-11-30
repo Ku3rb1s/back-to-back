@@ -1,0 +1,258 @@
+{
+ "_hinweis": "Erzeugt von scripts/build-cats.js",
+ "built": "2026-11-30",
+ "cats": [
+  {
+   "id": "60s",
+   "group": "decades",
+   "name": "60er",
+   "sub": "",
+   "color": "#d4a017",
+   "mode": "year2",
+   "n": 123
+  },
+  {
+   "id": "70s",
+   "group": "decades",
+   "name": "70er",
+   "sub": "",
+   "color": "#e08a1e",
+   "mode": "year2",
+   "n": 195
+  },
+  {
+   "id": "80s",
+   "group": "decades",
+   "name": "80er",
+   "sub": "",
+   "color": "#e043f5",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "90s",
+   "group": "decades",
+   "name": "90er",
+   "sub": "",
+   "color": "#7c4dff",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "00s",
+   "group": "decades",
+   "name": "2000er",
+   "sub": "",
+   "color": "#3b82f6",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "10s",
+   "group": "decades",
+   "name": "2010er",
+   "sub": "",
+   "color": "#10b981",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "20s",
+   "group": "decades",
+   "name": "2020er",
+   "sub": "",
+   "color": "#8ace00",
+   "mode": "year",
+   "n": 172
+  },
+  {
+   "id": "pop",
+   "group": "intl",
+   "name": "Pop",
+   "sub": "Chart-Pop von früher bis heute",
+   "color": "#ff6eb4",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "rap",
+   "group": "intl",
+   "name": "Hip-Hop & Rap",
+   "sub": "US-Rap von den 90ern bis heute",
+   "color": "#f5b301",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "rnb",
+   "group": "intl",
+   "name": "R&B",
+   "sub": "Klassiker aus den 90ern und 2000ern",
+   "color": "#a855f7",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "rock",
+   "group": "intl",
+   "name": "Rock",
+   "sub": "Klassiker und große Hymnen",
+   "color": "#e11d1d",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "edm",
+   "group": "intl",
+   "name": "EDM",
+   "sub": "Avicii, Guetta, Calvin Harris & Dance-Klassiker",
+   "color": "#5b5cf6",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "latin",
+   "group": "intl",
+   "name": "Latin",
+   "sub": "Reggaeton und Latin-Hits",
+   "color": "#ff7a1a",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "kpop",
+   "group": "intl",
+   "name": "K-Pop",
+   "sub": "BTS, BLACKPINK, Stray Kids & Co.",
+   "color": "#ff4fd8",
+   "mode": "year2",
+   "n": 187
+  },
+  {
+   "id": "country",
+   "group": "intl",
+   "name": "Country",
+   "sub": "Von Dolly Parton bis Morgan Wallen",
+   "color": "#c58b4b",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "indie",
+   "group": "intl",
+   "name": "Indie",
+   "sub": "Arctic Monkeys, The Killers & Co.",
+   "color": "#4fb3a9",
+   "mode": "decade",
+   "n": 159
+  },
+  {
+   "id": "afrohouse",
+   "group": "afro",
+   "name": "Afro House",
+   "sub": "Tanzflächen-Hits mit Afro-Groove",
+   "color": "#d9772b",
+   "mode": "year",
+   "n": 99
+  },
+  {
+   "id": "afrobeats",
+   "group": "afro",
+   "name": "Afrobeats",
+   "sub": "Burna Boy, Wizkid, Rema & Co.",
+   "color": "#22a06b",
+   "mode": "year2",
+   "n": 131
+  },
+  {
+   "id": "derap",
+   "group": "de",
+   "name": "Deutschrap",
+   "sub": "Von den Klassikern bis heute",
+   "color": "#c81e4a",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "depop",
+   "group": "de",
+   "name": "Deutsch-Pop",
+   "sub": "Deutschsprachige Pop-Hits",
+   "color": "#38bdf8",
+   "mode": "year2",
+   "n": 200
+  },
+  {
+   "id": "film",
+   "group": "special",
+   "name": "Film & Serien",
+   "sub": "Soundtracks und Titelsongs",
+   "color": "#d62d3a",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "disney",
+   "group": "special",
+   "name": "Disney",
+   "sub": "Die großen Disney-Songs im Original",
+   "color": "#2f6bff",
+   "mode": "decade",
+   "n": 84
+  },
+  {
+   "id": "esc",
+   "group": "special",
+   "name": "Eurovision",
+   "sub": "Sieger und Fan-Lieblinge",
+   "color": "#9b5cf6",
+   "mode": "decade",
+   "n": 159
+  },
+  {
+   "id": "christmas",
+   "group": "special",
+   "name": "Weihnachten",
+   "sub": "Last Christmas, All I Want for Christmas …",
+   "color": "#d9343b",
+   "mode": "decade",
+   "n": 146
+  },
+  {
+   "id": "love",
+   "group": "special",
+   "name": "Love Songs",
+   "sub": "Die großen Balladen",
+   "color": "#e0607e",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "party",
+   "group": "special",
+   "name": "Party-Hits",
+   "sub": "Was jede Party zum Kochen bringt",
+   "color": "#f59e0b",
+   "mode": "decade",
+   "n": 200
+  },
+  {
+   "id": "musical",
+   "group": "special",
+   "name": "Musicals",
+   "sub": "Broadway, Wicked, König der Löwen …",
+   "color": "#b45cff",
+   "mode": "decade",
+   "n": 111
+  },
+  {
+   "id": "billion",
+   "group": "special",
+   "name": "Billionärs Club",
+   "sub": "Über 1 Mrd. Spotify-Streams",
+   "color": "#e5a50a",
+   "mode": "decade",
+   "n": 200
+  }
+ ]
+}

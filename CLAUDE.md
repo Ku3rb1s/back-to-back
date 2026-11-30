@@ -1,8 +1,10 @@
-# Encore
+# Back to Back (Ordner und Code-Namen: Encore)
 
 @../Spiele-Hub/JUKEBOX.md
 
 ## Dieses Spiel
+
+Angezeigter Name „Back to Back“, Adresse jukeboxquiz.de/back-to-back/, Repo Ku3rb1s/back-to-back. Intern bleibt „Encore“: Ordner, `Encore`-Objekt in `js/engine.js`, Speicher-Kürzel `enc.`, Server-Pfade `/enc/` im Worker.
 
 Ablege-Kartenspiel mit Song-Karten gegen 1–3 Computer-Gegner (Prototyp, Schritt 1 aus `Spiele-Hub/docs/encore-konzept.md`).
 Lokal: `node server.js` → http://localhost:8897/ · Speicher-Kürzel `enc.` · noch nicht in `apps.json` und ohne GitHub-Repo.

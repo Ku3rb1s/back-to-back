@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c0c0f">
-<title>Encore</title>
+<title>Back to Back</title>
 <meta name="description" content="Das Kartenspiel mit Songs: Leg den passenden Song ab – gleiches Jahrzehnt, Genre oder Interpret. Gegen Computer-Gegner.">
-<link rel="apple-touch-icon" href="https://jukeboxquiz.de/encore/apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="https://jukeboxquiz.de/back-to-back/apple-touch-icon.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
-<link rel="manifest" href="manifest.json?v=2">
+<link rel="manifest" href="manifest.json?v=3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Encore">
+<meta name="apple-mobile-web-app-title" content="Back to Back">
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=2">
 <link rel="stylesheet" href="css/base.css?v=2">
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,7 +32,7 @@
 </svg>
 
 <header>
-  <button class="logo logo-btn" id="logoBtn" aria-label="Zur Startseite"><img src="icon-192.png?v=2" alt=""><span>Encore</span></button>
+  <button class="logo logo-btn" id="logoBtn" aria-label="Zur Startseite"><img src="icon-192.png?v=2" alt=""><span>Back to Back</span></button>
   <div class="hdr-r">
     <button class="hbtn hidden" id="btnQuit" aria-label="Spiel beenden"><svg class="ic"><use href="#i-x"/></svg><span class="lbl">Beenden</span></button>
     <button class="hbtn" id="btnSettings" aria-label="Einstellungen"><svg class="ic"><use href="#i-sliders"/></svg><span class="lbl">Einstellungen</span></button>
@@ -45,7 +45,7 @@
     <section class="stage glass hero">
       <div class="hero-cards" aria-hidden="true"></div>
       <div class="cat-kicker">Das Kartenspiel mit Songs</div>
-      <h1 class="hero-title">Encore</h1>
+      <h1 class="hero-title">Back to Back</h1>
       <p class="hero-text">Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.</p>
 
       <div class="opt-h">Stufe</div>
@@ -56,15 +56,7 @@
       </div>
 
       <div class="opt-h">Stapel</div>
-      <div class="themes" id="themes">
-        <button data-theme="">Mix<small>Alle Genres</small></button>
-        <button data-theme="pop">Pop</button>
-        <button data-theme="rock">Rock</button>
-        <button data-theme="hiphop">Hip-Hop</button>
-        <button data-theme="dance">Dance<small>Disco, Electro</small></button>
-        <button data-theme="rnb">R&amp;B<small>Soul, Funk</small></button>
-      </div>
-      <div class="opt-f" id="themeInfo"></div>
+      <button class="stack-btn" id="stackBtn" type="button"><i></i><span class="grow"><b id="stackName" data-no-tx>Mix</b><small id="stackSub" data-no-tx></small></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
 
       <div class="opt-h">Gegner</div>
       <div class="seg glass-seg" id="segOpps">
@@ -78,6 +70,7 @@
         <label class="hrow"><span><b>Strafen weitergeben</b><small>+2 und +4 mit eigener +2/+4 an den Nächsten weitergeben</small></span><span class="switch"><input type="checkbox" data-rule="stack"><span></span></span></label>
         <label class="hrow"><span><b>Ziehen, bis eine passt</b><small>Statt einer Karte so lange ziehen, bis eine passt</small></span><span class="switch"><input type="checkbox" data-rule="drawUntil"><span></span></span></label>
         <label class="hrow"><span><b>Pause weitergeben</b><small>Wer aussetzen soll, kann mit eigener Pause weitergeben</small></span><span class="switch"><input type="checkbox" data-rule="pauseCounter"><span></span></span></label>
+        <label class="hrow"><span><b>Gleiches Wort im Titel</b><small>Auch passend: ein gemeinsames Wort im Titel („Love“, „Night“ …)</small></span><span class="switch"><input type="checkbox" data-rule="word"><span></span></span></label>
         <label class="hrow"><span><b>Mashup +4</b><small>Zwei Karten mehr im Stapel: passen immer, der Nächste zieht 4</small></span><span class="switch"><input type="checkbox" data-rule="mashup"><span></span></span></label>
       </details>
 
@@ -109,7 +102,7 @@
       <div class="round-meta"><span class="pill" id="roundPill" data-no-tx></span><b class="score" id="score" data-no-tx></b></div>
       <div class="opps" id="opps"></div>
       <div class="center">
-        <button class="deck" id="deck" aria-label="Karte ziehen"><span class="bk"><i></i><span class="wm">ENCORE</span></span><span class="deck-n" id="deckN"></span></button>
+        <button class="deck" id="deck" aria-label="Karte ziehen"><span class="bk"><i></i><span class="wm">B2B</span></span><span class="deck-n" id="deckN"></span></button>
         <div class="tt" id="tt">
           <div class="platter" id="platter"><div class="grooves"></div></div>
           <div class="slot" id="slot"></div>
@@ -174,6 +167,15 @@
   </div>
 </dialog>
 
+<dialog id="stackSheet" class="sheet">
+  <div class="sheet-head">
+    <span class="grab"></span>
+    <div class="nav-title">Stapel</div>
+    <button class="nav-done" data-close>Fertig</button>
+  </div>
+  <div class="sheet-body" id="stackList"></div>
+</dialog>
+
 <dialog id="endDlg" class="ask end">
   <div class="end-emoji" id="endEmoji"></div>
   <h3 id="endTitle" data-no-tx></h3>
@@ -202,17 +204,18 @@
 <dialog id="rulesDlg" class="ask rules">
   <h3>So geht’s</h3>
   <ul>
-    <li>Jeder bekommt 7 Karten. Auf dem Plattenteller liegt ein Song.</li>
-    <li>Leg eine Karte ab, die passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Keine passt? Zieh eine Karte – passt sie, darfst du sie gleich ablegen.</li>
-    <li>Auf „Normal“ ist das Jahr deiner Karten verdeckt, auf „Schwer“ auch das Genre (dazu starke Gegner). Was du nicht siehst, musst du wissen: Stimmt das Jahrzehnt nicht, kommt die Karte zurück und du ziehst 2 Strafkarten.</li>
-    <li>Genres: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro) und R&amp;B (auch Soul und Funk).</li>
-    <li>Stapel: Mix (alle Genres) oder ein Thema – Pop, Rock, Hip-Hop, Dance, R&amp;B. Im Thema haben alle Songs dasselbe Genre; dafür passt auch das Nachbar-Jahrzehnt (auf einen 90er-Song also 80er, 90er oder 2000er).</li>
-    <li>Aktionskarten passen auf dasselbe Jahrzehnt oder dieselbe Aktion. Danach gilt weiter der Song darunter.</li>
-    <li>Hausregeln (auf der Startseite): Strafen weitergeben, ziehen bis eine passt, Pause weitergeben, Mashup +4. Den Song hältst du an, indem du auf die Karte auf dem Teller tippst.</li>
-    <li>⏪ Rewind: Richtung dreht sich · ⏸ Pause: der Nächste setzt aus · +2: der Nächste zieht 2 (mit +2 weitergeben) · 🎤 Feature: gleich noch eine Karte · 🎛 Remix: du wünschst ein Jahrzehnt · 📼 Mixtape: danach passt alles</li>
-    <li>Bedienung: über die Karten wischen (oder mit der Maus darüberfahren) zum Durchblättern, antippen zum Auswählen, nach oben schieben oder „Ablegen“ zum Spielen. Am Computer: Pfeiltasten, Eingabe zum Ablegen, Z zum Ziehen.</li>
-    <li>Bei einer Karte: „Zugabe!“ tippen – sonst erwischen dich die anderen und du ziehst 2.</li>
-    <li>Wer zuerst keine Karten mehr hat, gewinnt die Punkte der anderen (Song 5, Aktion 10). Ist der Stapel leer, gewinnt, wer die wenigsten Karten hat.</li>
+    <li><b>Ziel:</b> Als Erster alle Karten loswerden. Jeder bekommt 7 Karten, auf dem Plattenteller liegt ein Song.</li>
+    <li><b>Passen:</b> Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre, gleicher Interpret oder gleiches Land (Herkunft des Interpreten, auf der Karte als Flagge). Nach einer Aktionskarte gilt weiter der Song darunter.</li>
+    <li><b>Ziehen:</b> Nichts passt? Zieh eine Karte. Passt genau diese, darfst du sie gleich ablegen – sonst ist der Nächste dran.</li>
+    <li><b>Verdeckt:</b> Auf „Normal“ sind Jahr und Land deiner Karten verdeckt, auf „Schwer“ auch das Genre (dazu starke Gegner). Was du siehst, wird einfach abgelegt; was du nicht siehst, musst du wissen. Liegst du falsch, kommt die Karte zurück, du ziehst 2 Strafkarten – und kennst sie danach.</li>
+    <li><b>Aktionen</b> passen auf dasselbe Jahrzehnt oder dieselbe Aktion: ⏪ Rewind – Richtung dreht sich (zu zweit: du bist gleich nochmal dran) · ⏸ Pause – der Nächste setzt aus · +2 – der Nächste zieht 2 · 🎤 Feature – du legst gleich noch eine Karte.</li>
+    <li><b>Joker</b> passen immer: 🎛 Remix – du wünschst ein Jahrzehnt · 📼 Mixtape – danach passt alles, bis jemand ablegt · +4 Mashup (Hausregel) – der Nächste zieht 4.</li>
+    <li><b>Zugabe!</b> Hast du nur noch eine Karte, tipp „Zugabe!“ – sonst erwischen dich die anderen und du ziehst 2. Vergisst ein Gegner es, tipp auf „Erwischt!“.</li>
+    <li><b>Punkte:</b> Wer zuerst keine Karten mehr hat, bekommt die Punkte der Restkarten der anderen (Song 5, Aktion 10). Ist der Stapel leer, gewinnt, wer die wenigsten Karten hat. Gespielt wird bis 100 Punkte – mit 2 Gegnern bis 150, mit 3 bis 200.</li>
+    <li><b>Stapel:</b> Mix (alle Genres) oder eine Kategorie wie in Needle Drop – Jahrzehnte, Pop, Rap, Latin, Afro House, Deutschrap, Disney … In einer Kategorie zählt das Genre nicht; dafür passt je nach Kategorie das Nachbar-Jahrzehnt, das Jahr ±2 oder das gleiche Jahr. Genres im Mix: Pop, Rock, Hip-Hop, Dance (auch Disco und Electro), R&amp;B (auch Soul und Funk).</li>
+    <li><b>Hausregeln</b> (Startseite): Strafen weitergeben (+2/+4 mit eigener +2/+4, Standard) · ziehen, bis eine passt · Pause mit eigener Pause weitergeben · gleiches Wort im Titel · Mashup +4.</li>
+    <li><b>Mit Freunden:</b> Raum erstellen, Link oder Code schicken – jeder spielt auf seinem Handy, Lücken füllen Computer-Gegner.</li>
+    <li><b>Bedienung:</b> Über die Karten wischen (oder mit der Maus darüberfahren) zum Durchblättern, antippen zum Auswählen, auf den Teller ziehen oder „Ablegen“ zum Spielen. Karte auf dem Teller antippen: Song anhalten oder abspielen. Am Computer: Pfeiltasten, Eingabe, Z zum Ziehen.</li>
   </ul>
   <div class="ask-btns one"><button class="big" data-close>Los geht’s</button></div>
 </dialog>
@@ -220,17 +223,17 @@
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="js/umzug.js?v=2"></script>
-<script src="js/lang/en.js?v=10"></script>
-<script src="js/lang/fr.js?v=10"></script>
-<script src="js/lang/es.js?v=10"></script>
-<script src="js/lang/nb.js?v=10"></script>
+<script src="js/lang/en.js?v=11"></script>
+<script src="js/lang/fr.js?v=11"></script>
+<script src="js/lang/es.js?v=11"></script>
+<script src="js/lang/nb.js?v=11"></script>
 <script src="js/profile.js?v=2"></script>
-<script src="js/sync.js?v=2"></script>
+<script src="js/sync.js?v=4"></script>
 <script src="js/i18n.js?v=2"></script>
 <script src="js/deezer.js?v=2"></script>
-<script src="js/engine.js?v=6"></script>
-<script src="js/game.js?v=11"></script>
-<script src="js/online.js?v=2"></script>
+<script src="js/engine.js?v=7"></script>
+<script src="js/game.js?v=12"></script>
+<script src="js/online.js?v=3"></script>
 <script src="js/pwa.js?v=3"></script>
 </body>
 </html>

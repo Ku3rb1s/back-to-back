@@ -1,6 +1,6 @@
-# Encore
+# Back to Back
 
-Das Kartenspiel mit Songs: Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret.
+Das Kartenspiel mit Songs (früher „Encore“, intern heißt der Ordner noch so): Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret.
 Auf „Normal“ sind Jahr und Genre deiner eigenen Karten verdeckt: Du musst wissen, warum es passt. Falsch → Karte zurück und 2 Strafkarten.
 Wer zuerst keine Karten mehr hat, bekommt die Zugabe.
 

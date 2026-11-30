@@ -1,5 +1,13 @@
 # Neuerungen
 
+## 0.11.0 – 30.11.2026
+- Neuer Name: **Back to Back**. Bei der letzten Karte ruft man weiter „Zugabe!“.
+- Stapel wie in Needle Drop: Jahrzehnte (60er bis 2020er), International (Pop, Hip-Hop & Rap, R&B, Rock, EDM, Latin, K-Pop, Country, Indie), Afro House und Afrobeats, Deutschrap und Deutsch-Pop, Film & Serien, Disney, Eurovision, Weihnachten (25.11.–6.1. ganz oben), Love Songs, Party-Hits, Musicals und Billionärs Club – bis zu 200 Karten je Stapel. Leicht nimmt die bekanntesten 40 %, Normal 70 %, Schwer alle.
+- In einem Stapel zählt statt des Genres je nach Stapel das Nachbar-Jahrzehnt, das Jahr ±2 oder das gleiche Jahr.
+- Gleiches Land passt auch (Flagge auf der Karte, auf Normal/Schwer verdeckt). Neue Hausregel „Gleiches Wort im Titel“.
+- Regeln geprüft und geschärft: Nach dem Ziehen darf nur die gezogene Karte abgelegt werden; Aktionen, die nicht passen, werden abgelehnt statt bestraft; Remix-Wunsch nur für echte Jahrzehnte.
+- Spielregeln überarbeitet.
+
 ## 0.10.0 – 29.11.2026
 - Themen-Stapel: Mix oder nur Pop, Rock, Hip-Hop, Dance oder R&B (alle mit geprüften Jahren). Im Thema zählt statt des Genres auch das Nachbar-Jahrzehnt.
 - Mit Freunden: gleiche Namen werden durchnummeriert („Lena“, „Lena 2“).

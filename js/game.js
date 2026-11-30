@@ -1,5 +1,5 @@
-/* Encore – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.10.0';
+/* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
+const APP_VERSION = '0.11.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -23,12 +23,20 @@ const SHORT = { plus4: 'Mashup' };   // kürzerer Name auf der Karte
 const ACT = { rewind: ['⏪', 'Rewind'], pause: ['⏸', 'Pause'], plus2: ['+2', 'Zieh 2'], plus4: ['+4', 'Mashup +4'], feature: ['🎤', 'Feature'], remix: ['🎛', 'Remix'], mixtape: ['📼', 'Mixtape'] };
 const DECS = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 /** im Thema zählt auch das Nachbar-Jahrzehnt: „80er–2000er“ */
-const decRange = d => G?.theme ? `${decName(Math.max(1950, d - 10))}–${decName(Math.min(2020, d + 10))}` : decName(d);
+/** Was zeitlich passt, als Text: „80er“, „80er–2000er“, „1984–1988“ oder „2025“ */
+const timeRange = T => G?.mode === 'year' && T.y ? String(T.y) : G?.mode === 'year2' && T.y ? `${T.y - 2}–${T.y + 2}` : decRange(T.dec);
+/** Land des Interpreten: Flagge (aus dem Ländercode) und Name in der eingestellten Sprache */
+const flag = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
+const landName = cc => { try { return new Intl.DisplayNames([typeof LANG !== 'undefined' ? LANG : 'de'], { type: 'region' }).of(cc); } catch { return cc; } };
+const landOn = () => G && G.land !== false;
+const gName = c => c?.g ? tx(GENRE[c.g] || c.g) : '';
+const decRange = d => G?.mode === 'decade' ? `${decName(Math.max(1950, d - 10))}–${decName(Math.min(2020, d + 10))}` : decName(d);
 const decName = d => tx('{n}er', { n: d < 2000 ? String(d).slice(2) : d });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const coverUrl = c => !c ? '' : String(c).startsWith('mb:') ? `https://coverartarchive.org/release-group/${String(c).slice(3)}/front-250`
   : `https://e-cdns-images.dzcdn.net/images/cover/${c}/250x250-000000-80-0-0.jpg`;
 
+let match_cat = null;   // Kategorie dieses Spiels (oder null = Mix)
 let CARDS = null, G = null, busy = false, sel = null, preCalled = false, catchTimer = 0, match = null, gen = 0;
 
 // ---------- Töne (WebAudio) und Vibration – nur, wenn in der Jukebox an ----------
@@ -121,7 +129,7 @@ const ICON = {
   mixtape: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6.5 18.5l1.4-3h8.2l1.4 3"/>',
 };
 function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
-  if (back) return `<div class="card back ${cls}"><div class="bk"><i></i><span class="wm">ENCORE</span></div></div>`;
+  if (back) return `<div class="card back ${cls}"><div class="bk"><i></i><span class="wm">B2B</span></div></div>`;
   if (c.k === 'act') {
     const name = ACT[c.type][1], wild = !c.dec;
     const plus = Encore.DRAWS[c.type];
@@ -133,11 +141,11 @@ function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
       <div class="band"><b>${wild ? esc(tx('passt immer')) : esc(decName(c.dec))}</b></div></div>`;
   }
   const hideG = hidden && (!G || G.level === 'hard');
-  const label = hidden ? `${c.t} – ${c.a}${hideG ? '' : ', ' + tx(GENRE[c.g] || c.g)}` : `${c.t} – ${c.a}, ${c.y}, ${tx(GENRE[c.g] || c.g)}`;
+  const label = [`${c.t} – ${c.a}`, hidden ? '' : c.y, hideG ? '' : gName(c)].filter(Boolean).join(', ');
   return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(label)}">
     <div class="cv"><img src="${coverUrl(c.c)}" alt="" draggable="false" onerror="this.remove()"></div>
     <div class="ti">${esc(c.t)}</div><div class="ar">${esc(c.a)}</div>
-    ${hidden ? `<div class="band hid"><b>? ? ? ?</b><span class="${hideG ? '' : 'g'}">${hideG ? '?' : esc(tx(GENRE[c.g] || c.g))}</span></div>` : `<div class="band"><b>${c.y}</b><span>${esc(tx(GENRE[c.g] || c.g))}</span></div>`}</div>`;
+    ${hidden ? `<div class="band hid"><b>? ? ? ?</b>${c.g ? `<span class="${hideG ? '' : 'g'}">${hideG ? '?' : esc(gName(c))}</span>` : ''}</div>` : `<div class="band"><b>${c.y}</b>${c.l && landOn() ? `<i class="fl" title="${esc(landName(c.l))}">${flag(c.l)}</i>` : ''}${c.g ? `<span>${esc(gName(c))}</span>` : ''}</div>`}</div>`;
 }
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -222,8 +230,8 @@ function renderTarget() {
   if (T.any) { d.innerHTML = esc(tx('Mixtape: jetzt passt alles')); return; }
   if (G.wish) { d.innerHTML = `${esc(tx('Remix-Wunsch:'))} <i class="dot" style="--dc:var(--d${G.wish})"></i><b>${esc(decName(G.wish))}</b>`; return; }
   const top = Encore.top(G);
-  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(decRange(T.dec))}</b>`, ...(T.g ? [`<b>${esc(tx(GENRE[T.g] || T.g))}</b>`] : []),
-    `<b>${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</b>`];
+  const parts = [`<i class="dot" style="--dc:var(--d${T.dec})"></i><b>${esc(timeRange(T))}</b>`, ...(T.g ? [`<b>${esc(tx(GENRE[T.g] || T.g))}</b>`] : []),
+    `<b>${esc([...G.pile].reverse().find(c => c.k === 'song').a)}</b>`, ...(T.l ? [`<b title="${esc(landName(T.l))}">${flag(T.l)}</b>`] : [])];
   if (top.k === 'act' && top.dec) parts.push(`<b>${esc(tx(ACT[top.type][1]))}</b>`);
   d.innerHTML = `<span class="lbl">${esc(tx('Passt:'))}</span> ${parts.join('<span class="sep">·</span>')}`;
 }
@@ -260,7 +268,7 @@ function layoutHand() {
   if (si >= 0) {
     const c = G.players[ME].hand.find(x => x.id === sel);
     info.innerHTML = c.k === 'act' ? `<b>${esc(tx(ACT[c.type][1]))}</b><span>${esc(actHelp(c))}</span>`
-      : `<b>${esc(c.t)}</b><span>${esc(c.a)}${isHidden(c) ? (genreHidden(c) ? '' : ` · ${esc(tx(GENRE[c.g] || c.g))}`) : ` · ${c.y} · ${esc(tx(GENRE[c.g] || c.g))}`}</span>`;
+      : `<b>${esc(c.t)}</b><span>${[esc(c.a), isHidden(c) ? '' : c.y, genreHidden(c) ? '' : esc(gName(c)), !isHidden(c) && c.l && landOn() ? flag(c.l) : ''].filter(Boolean).join(' · ')}</span>`;
     info.classList.remove('hidden'); $('#status').classList.add('hidden');
   } else { info.classList.add('hidden'); $('#status').classList.remove('hidden'); }
 }
@@ -287,7 +295,7 @@ function renderHand() {
       n = el(cardHTML(c, { hidden: !!h })); n.dataset.h = h; n.setAttribute('role', 'button'); n.tabIndex = 0;
       n.style.transform = 'translate(0px,40px) scale(.9)';   // neue Karte gleitet von unten herein
     }
-    n.classList.toggle('fits-hint', G.level === 'easy' && myTurn && Encore.fits(G, c));
+    n.classList.toggle('fits-hint', G.level === 'easy' && myTurn && Encore.fits(G, c) && !(G.drewThisTurn && G.lastDrawn != null && c.id !== G.lastDrawn));
     n.classList.toggle('sel', c.id === sel);
     n.classList.toggle('new', c.id === newId);
     n.classList.remove('nope'); n.style.visibility = '';
@@ -316,7 +324,7 @@ function renderBar() {
   b.classList.toggle('ghost', canPlay && !pend);
   const showEnc = G.winner == null && ((me.hand.length === 2 && myTurn && !preCalled) || (me.hand.length === 1 && !me.called));
   $('#btnEncore').classList.toggle('hidden', !showEnc);
-  $('#roundPill').textContent = (G.theme ? tx(GENRE[G.theme]) + ' · ' : '') + tx('Runde {n} · bis {g}', { n: match.round, g: goal() });
+  $('#roundPill').textContent = (G.theme ? catName(G.theme) + ' · ' : '') + tx('Runde {n} · bis {g}', { n: match.round, g: goal() });
   $('#score').textContent = tx('{p} Punkte', { p: match.totals[ME] });
 }
 function renderAll() { renderOpps(); renderTarget(); renderHand(); renderBar(); }
@@ -334,19 +342,30 @@ const fx = (eff, pid) => {
 };
 
 // ---------- Spiel starten ----------
-let EXTRA = null;   // weitere Songs für die Themen-Stapel (data/themes.json, nur bei Bedarf geladen)
-async function loadExtra() {
-  if (EXTRA) return EXTRA;
-  try { EXTRA = (await (await fetch('data/themes.json?v=1')).json()).cards; } catch { EXTRA = []; }
-  return EXTRA;
+// Kategorie-Stapel (wie in Needle Drop): Liste data/cats.json, Songs je Kategorie data/cats/<id>.json – nur bei Bedarf geladen
+let CATLIST = null; const CATCARDS = {};
+const CAT_GROUPS = [['decades', 'Jahrzehnte'], ['intl', 'International'], ['afro', 'Afro'], ['de', 'Deutsch'], ['special', 'Spezial']];
+async function loadCatList() {
+  if (CATLIST) return CATLIST;
+  try { CATLIST = (await (await fetch('data/cats.json?v=1')).json()).cats; } catch { CATLIST = []; }
+  return CATLIST;
 }
+async function loadCat(id) {
+  if (!CATCARDS[id]) CATCARDS[id] = fetch(`data/cats/${id}.json?v=1`).then(r => r.json()).catch(() => null);
+  return CATCARDS[id];
+}
+const catOf = id => CATLIST?.find(c => c.id === id);
+const catName = id => catOf(id) ? tx(catOf(id).name) : '';
+const MODE_INFO = { decade: 'Auch das Nachbar-Jahrzehnt passt.', year2: 'Statt Jahrzehnt: Jahr ±2 passt.', year: 'Statt Jahrzehnt: das gleiche Jahr passt.' };
 async function loadCards() {
   if (CARDS) return CARDS;
   const r = await fetch('data/cards.json?v=4'); CARDS = (await r.json()).cards; return CARDS;
 }
 async function startMatch() {
   Sfx.unlock(); Music.unlock();
-  await loadCards(); if (opt.theme) await loadExtra();
+  await loadCards();
+  match_cat = null;
+  if (opt.theme) { await loadCatList(); const d = await loadCat(opt.theme); if (d?.cards?.length >= 30) match_cat = d; else { opt.theme = ''; toast(tx('Karten konnten nicht geladen werden')); } }
   const prof = (typeof Profile !== 'undefined' && Profile.get?.()) || {};
   match = { round: 0, totals: Array(opt.opps + 1).fill(0), names: null, me: { name: prof.name || tx('Du'), emoji: prof.emoji || '🙂' } };
   newRound();
@@ -357,7 +376,10 @@ function newRound() {
   const spare = ['🎷', '🎺', '🥁'].filter(e => e !== match.me.emoji);   // kein Gegner mit demselben Avatar wie du
   const players = [{ name: match.me.name, emoji: match.me.emoji, bot: null },
     ...BOTS.slice(0, opt.opps).map(([name, emoji], i) => ({ name, emoji: emoji === match.me.emoji ? spare[i] : emoji, bot }))];
-  G = Encore.newGame({ cards: CARDS, extra: EXTRA || [], theme: opt.theme || null, players, level: opt.level, rules: opt.rules, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  // wie Needle Drop: Leicht nur die bekanntesten 40 % des Stapels, Normal 70 %, Schwer alle (Karten sind nach Bekanntheit sortiert)
+  const share = { easy: .4, normal: .7, hard: 1 }[opt.level] || .7, src = match_cat ? match_cat.cards : CARDS;
+  const pool = src.slice(0, Math.max(70, Math.round(src.length * share)));
+  G = Encore.newGame({ cards: pool, land: match_cat ? match_cat.land !== false : true, theme: match_cat ? match_cat.id : null, mode: match_cat?.mode, players, level: opt.level, rules: opt.rules, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   // Wer anfängt, wechselt je Runde
   G.turn = (match.round - 1) % players.length;
   busy = false; sel = null; newId = null; preCalled = false; clearTimeout(catchTimer); gen++;
@@ -387,8 +409,24 @@ function renderHouse() {
   $('#houseSum').textContent = on ? tx('{n} geändert', { n: on }) : tx('Standard');
 }
 function renderThemes() {
-  document.querySelectorAll('#themes [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === (opt.theme || '')));
-  $('#themeInfo').textContent = opt.theme ? tx('Alle Songs {g} – dafür passt auch das Nachbar-Jahrzehnt.', { g: tx(GENRE[opt.theme]) }) : '';
+  const c = catOf(opt.theme);
+  $('#stackName').textContent = c ? tx(c.name) : tx('Mix');
+  $('#stackSub').textContent = c ? [c.sub ? tx(c.sub) : '', tx(MODE_INFO[c.mode] || '')].filter(Boolean).join(' · ') : tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret');
+  $('#stackBtn').style.setProperty('--cc', c?.color || 'var(--enc1)');
+}
+async function openStacks() {
+  await loadCatList();
+  const tile = (id, name, sub, color) => `<button class="stack-tile ${(opt.theme || '') === id ? 'on' : ''}" data-cat="${id}" style="--cc:${color}"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+  // Weihnachten: vom 25. November bis 6. Januar ganz oben
+  const d = new Date(), xmas = (d.getMonth() === 10 && d.getDate() >= 25) || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  const season = xmas ? CATLIST.filter(c => c.id === 'christmas') : [];
+  $('#stackList').innerHTML = (season.length ? `<div class="group-h">${esc(tx('Gerade passend'))}</div><div class="stack-grid">${season.map(c => tile(c.id, tx(c.name), c.sub ? tx(c.sub) : '', c.color)).join('')}</div>` : '') +
+    `<div class="group-h">${esc(tx('Alles'))}</div><div class="stack-grid">${tile('', tx('Mix'), tx('Alle Genres'), '#22d3c5')}</div>` +
+    CAT_GROUPS.map(([g, label]) => {
+      const cs = CATLIST.filter(c => c.group === g && !season.includes(c)); if (!cs.length) return '';
+      return `<div class="group-h">${esc(tx(label))}</div><div class="stack-grid">${cs.map(c => tile(c.id, tx(c.name), c.sub ? tx(c.sub) : '', c.color)).join('')}</div>`;
+    }).join('');
+  $('#stackSheet').showModal();
 }
 function renderHome() {
   renderHeroCards(); renderHouse(); renderThemes();
@@ -415,6 +453,7 @@ function tryPlay(id) {
   const real = Encore.reasons(G, c), T = Encore.target(G);
   if (G.pendingDraw > 0 && !(G.rules.stack && c.k === 'act' && Encore.DRAWS[c.type])) return nope(id, G.rules.stack ? tx('Erst die +{n}: weitergeben oder ziehen', { n: G.pendingDraw }) : tx('Erst die +{n} ziehen', { n: G.pendingDraw }));
   if (G.pendingSkip && !(c.k === 'act' && c.type === 'pause')) return nope(id, tx('Erst die Pause: weitergeben oder aussetzen'));
+  if (G.drewThisTurn && G.lastDrawn != null && c.id !== G.lastDrawn) return nope(id, tx('Nach dem Ziehen darfst du nur die neue Karte ablegen'));
   // Sichtbares (Aktionen, Leicht, schon aufgedeckte Karten): passt nicht → kein Strafzug, nur Hinweis
   if (!isHidden(c) || T.any) {
     if (!real.length) return nope(id, tx('Passt nicht'));
@@ -424,12 +463,14 @@ function tryPlay(id) {
   // Was man sieht, gilt ohne Risiko: gleicher Interpret immer, gleiches Genre auf „Normal“
   if (T.a && Encore.artistKey(c.a) === T.a) return doPlay(id, 'artist');
   if (!genreHidden(c) && T.g && c.g === T.g) return doPlay(id, 'genre');
+  if (T.w && [...Encore.titleWords(c.t)].some(w => T.w.has(w))) return doPlay(id, 'word');
   pickReason(id, T, c);
 }
 /** Nur, was man nicht sieht, muss man behaupten: Jahrzehnt (und auf „Schwer“ das Genre) */
 function pickReason(id, T, c) {
-  const opts = [['dec', G.theme ? tx('Jahrzehnt passt') : tx('Gleiches Jahrzehnt'), decRange(T.dec), T.dec]];
+  const opts = [['dec', G.mode === 'year' ? tx('Gleiches Jahr') : G.mode === 'year2' ? tx('Jahr passt (±2)') : G.mode ? tx('Jahrzehnt passt') : tx('Gleiches Jahrzehnt'), timeRange(T), T.dec]];
   if (T.g && genreHidden(c)) opts.push(['genre', tx('Gleiches Genre'), tx(GENRE[T.g] || T.g)]);
+  if (T.l && c.l) opts.push(['land', tx('Gleiches Land'), `${flag(T.l)} ${landName(T.l)}`]);
   $('#reasonTitle').textContent = opts.length > 1 ? tx('Warum passt es?') : tx('Passt das Jahrzehnt?');
   $('#reasonBtns').innerHTML = opts.map(([r, l, v, d]) => `<button data-reason="${r}">${esc(opts.length > 1 ? l : tx('Ja, ablegen'))}<small>${d ? `<i style="--dc:var(--d${d});display:inline-block;margin-right:6px;vertical-align:-1px"></i>` : ''}${esc(v)}</small></button>`).join('');
   $('#reasonCard').textContent = `${c.t} – ${c.a}`;
@@ -468,7 +509,7 @@ async function showMyPlay(c, r, from, hidden, node) {
     land(c); Sfx.good();
     if (preCalled && me.hand.length === 1 && !online()) { Encore.callEncore(G, ME); }
     preCalled = false;
-    const what = c.k === 'song' && G.level !== 'easy' ? `<span class="good">${esc(tx('Richtig!'))}</span> ${esc(c.y)} · ${esc(tx(GENRE[c.g]))}` : '';
+    const what = c.k === 'song' && G.level !== 'easy' ? `<span class="good">${esc(tx('Richtig!'))}</span> ${[c.y, esc(gName(c))].filter(Boolean).join(' · ')}` : '';
     status([what, ...(r.effects || []).map(e => esc(fx(e, ME)))].filter(Boolean).join(' · ') || '&nbsp;');
     renderOpps(); showEffects(r.effects, ME);
     renderHand();
@@ -480,7 +521,7 @@ async function showMyPlay(c, r, from, hidden, node) {
     $('#slot').appendChild(wrong);
     if (hidden) wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
     wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380, easing: 'ease-in-out' });
-    status(`<span class="bad">${esc(tx('Daneben!'))}</span> ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} – ${esc(tx('Karte zurück, 2 Strafkarten'))}`);
+    status(`<span class="bad">${esc(tx('Daneben!'))}</span> ${esc([c.t + ': ' + c.y, gName(c)].filter(Boolean).join(' · '))} – ${esc(tx('Karte zurück, 2 Strafkarten'))}`);
     await sleep(1300); if (my !== gen) return;
     const wr = wrong.getBoundingClientRect(); wrong.remove();
     const to = handSlot(c.id);
@@ -552,7 +593,7 @@ async function showMyDraw(d, pend, skip) {
   if (!last || G.winner != null) return false;
   newId = sel = last.id;
   const sure = G.level === 'easy' || !isHidden(last);
-  if (sure && !Encore.fits(G, last) && !me.hand.some(c => Encore.fits(G, c))) {
+  if (sure && !Encore.fits(G, last)) {   // nach dem Ziehen zählt nur die neue Karte
     // passt sicher nicht – kurz zeigen, dann geht es von selbst weiter
     status(esc(tx('Passt nicht – weiter geht’s.'))); busy = false; renderAll();
     const my = gen; await sleep(1100);
@@ -655,7 +696,7 @@ async function animOppPlay(pid, c, r) {
     $('#slot').appendChild(wrong);
     wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
     wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380 });
-    status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc(tx('{t}: {y} · {g}', { t: c.t, y: c.y, g: tx(GENRE[c.g]) }))} · +2`);
+    status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc([c.t + ': ' + c.y, gName(c)].filter(Boolean).join(' · '))} · +2`);
     await sleep(1200); if (my !== gen) return;
     const wr = wrong.getBoundingClientRect(); wrong.remove();
     await fly(cardHTML(null, { back: true }), wr, chipRect(pid), { dur: 460, lift: 1 });
@@ -720,7 +761,13 @@ function ask(text, ok, { title = '' } = {}) {
 // ---------- Bedienung ----------
 $('#segLevel').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; opt.level = b.dataset.level; LS.set('level', opt.level); renderHome(); };
 $('#house').onchange = e => { const i = e.target.closest('[data-rule]'); if (!i) return; opt.rules = { ...opt.rules, [i.dataset.rule]: i.checked }; LS.set('rules', opt.rules); Sfx.tap(); renderHouse(); };
-$('#themes').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; opt.theme = b.dataset.theme; LS.set('theme', opt.theme); Sfx.tap(); renderThemes(); if (opt.theme) loadExtra(); };
+$('#stackBtn').onclick = openStacks;
+$('#stackSheet').addEventListener('click', e => {
+  const t = e.target.closest('[data-cat]');
+  if (t) { opt.theme = t.dataset.cat; LS.set('theme', opt.theme); Sfx.tap(); renderThemes(); if (opt.theme) loadCat(opt.theme); $('#stackSheet').close(); return; }
+  if (e.target.closest('[data-close]') || e.target === $('#stackSheet')) $('#stackSheet').close();
+});
+loadCatList().then(() => { if (opt.theme && !catOf(opt.theme)) { opt.theme = ''; LS.set('theme', ''); } renderThemes(); });
 $('#segOpps').onclick = e => { const b = e.target.closest('[data-opps]'); if (!b) return; opt.opps = +b.dataset.opps; LS.set('opps', opt.opps); renderHome(); };
 $('#btnStart').onclick = () => startMatch().catch(err => { console.error(err); toast(tx('Karten konnten nicht geladen werden')); });
 // Hand: antippen = wählen (nochmal = ablegen), über die Karten wischen/fahren = durchblättern,

@@ -218,8 +218,8 @@ const Net = (() => {
   $('#btnLobbyStart').onclick = () => { Sfx.unlock(); Music.unlock(); send({ t: 'start' }); };
   $('#btnLobbyLeave').onclick = async () => { if (await ask(tx('Du kannst mit dem Code jederzeit wieder beitreten, solange das Spiel nicht läuft.'), tx('Verlassen'), { title: tx('Raum verlassen?') })) leave(); };
   $('#btnShare').onclick = async () => {
-    const url = roomLink(S.code), text = tx('Spiel Encore mit mir – Raum {code}', { code: S.code });
-    try { if (navigator.share) return await navigator.share({ title: 'Encore', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
+    const url = roomLink(S.code), text = tx('Spiel Back to Back mit mir – Raum {code}', { code: S.code });
+    try { if (navigator.share) return await navigator.share({ title: 'Back to Back', text, url }); } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast(tx('Link kopiert')); } catch { toast(url, 5000); }
   };
   function leave() { send({ t: 'leave' }); LS.set('room', null); stop(); }

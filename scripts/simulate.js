@@ -29,3 +29,22 @@ for (let g = 0; g < N; g++) {
 turnsArr.sort((a, b) => a - b);
 console.log({ stuck, dry, invalid, medianTurns: turnsArr[turnsArr.length >> 1], p90: turnsArr[Math.floor(turnsArr.length*.9)], max: turnsArr.at(-1), wrongEasy: (100 * wrong.easy / tries.easy).toFixed(1), wrongNormal: (100 * wrong.normal / tries.normal).toFixed(1) });
 for (const k in byKey) { const a = byKey[k].sort((x,y)=>x-y); console.log(k, a[a.length>>1], a[Math.floor(a.length*.9)]); }
+
+// Kategorie-Stapel (data/cats/*.json): je Kategorie 150 Partien – hängt nichts, wie lang, wie oft leer?
+const fs = require('fs'), dir = path.join(__dirname, '..', 'data', 'cats');
+if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+  const cat = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+  let st = 0, dr = 0; const ts = [];
+  for (let g = 0; g < 150; g++) {
+    const np = 2 + g % 3, s = E.newGame({ cards: cat.cards, theme: cat.id, mode: cat.mode, level: g % 2 ? 'normal' : 'easy', seed: 7000 + g,
+      players: Array.from({ length: np }, (_, i) => ({ name: 'B' + i, bot: 'normal' })) });
+    let t = 0;
+    while (s.winner == null && t < 2000) { t++; const p = E.cur(s), m = E.botMove(s);
+      if (m.type === 'play') { const r = E.play(s, p.id, m.cardId, m.reason, m.wish); if (r.invalid) E.draw(s, p.id); }
+      else if (m.type === 'draw') E.draw(s, p.id); else E.pass(s, p.id);
+      for (const q of s.players) if (q.hand.length === 1) E.callEncore(s, q.id); }
+    if (s.winner == null) st++; else { ts.push(t); if (s.dry) dr++; }
+  }
+  ts.sort((a, b) => a - b);
+  console.log(`${cat.id.padEnd(10)} ${cat.mode.padEnd(6)} ${String(cat.cards.length).padStart(3)} Songs · hängt ${st} · Stapel leer ${dr}/150 · Züge ${ts[ts.length >> 1]}`);
+}

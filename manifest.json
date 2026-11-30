@@ -1,18 +1,18 @@
 {
-  "id": "/encore/",
-  "name": "Encore",
-  "short_name": "Encore",
+  "id": "/back-to-back/",
+  "name": "Back to Back",
+  "short_name": "Back to Back",
   "description": "Das Kartenspiel mit Songs: Leg den passenden Song ab – Jahrzehnt, Genre oder Interpret.",
   "lang": "de",
-  "start_url": "/encore/",
+  "start_url": "/back-to-back/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0c0c0f",
   "theme_color": "#0c0c0f",
   "icons": [
-    { "src": "/encore/apple-touch-icon.png?v=2", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "/encore/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/encore/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/back-to-back/apple-touch-icon.png?v=3", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/back-to-back/icon-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/back-to-back/icon-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
