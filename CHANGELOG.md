@@ -1,5 +1,9 @@
 # Neuerungen
 
+## 0.12.0 – 30.11.2026
+- Keine Rückfrage mehr beim Ablegen verdeckter Karten („Passt das Jahrzehnt?“ verriet, dass nichts Sichtbares passt) – die Karte wird einfach gelegt, es zählt jeder Grund, der stimmt.
+- Computer-Gegner passen jetzt zur Stufe: auf Leicht wissen sie wenig und übersehen manchmal eine Karte, auf Schwer wissen sie viel und raten selten (vorher spielten sie auf Leicht fehlerlos). Sie überlegen etwas kürzer.
+
 ## 0.11.1 – 30.11.2026
 - Stapel wie die Kategorien in Needle Drop direkt auf der Startseite: Mix oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und Kacheln mit farbigem Symbol.
 - Mit Freunden neu gestaltet: Einrichten mit Avatar, „Raum erstellen“ und Code in 5 Feldern; Lobby mit großem Code, QR-Code zum Scannen, Spielern als Plätze (Krone für den Gastgeber, „+ Computer“ im freien Platz), Zusammenfassung für Gäste und „Spiel starten · n Spieler“.

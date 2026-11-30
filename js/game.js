@@ -1,5 +1,5 @@
 /* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.11.1';
+const APP_VERSION = '0.12.0';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -442,7 +442,7 @@ function renderHome() {
 function updMusicBtn() { $('#setMusic').checked = !!opt.music; }
 
 // ---------- Eigene Züge ----------
-function hidePickers() { $('#reasonPick').classList.add('hidden'); $('#decPick').classList.add('hidden'); }
+function hidePickers() { $('#decPick').classList.add('hidden'); }
 const myTurn = () => G && G.turn === ME && G.winner == null && !busy;
 function nope(id, msg) {
   const c = $(`#hand .card[data-id="${id}"]`); c?.classList.remove('nope'); void c?.offsetWidth; c?.classList.add('nope');
@@ -465,25 +465,12 @@ function tryPlay(id) {
     if (c.k === 'act' && c.type === 'remix') return pickDecade(id);
     return doPlay(id, real[0]);
   }
-  // Was man sieht, gilt ohne Risiko: gleicher Interpret immer, gleiches Genre auf „Normal“
-  if (T.a && Encore.artistKey(c.a) === T.a) return doPlay(id, 'artist');
-  if (!genreHidden(c) && T.g && c.g === T.g) return doPlay(id, 'genre');
-  if (T.w && [...Encore.titleWords(c.t)].some(w => T.w.has(w))) return doPlay(id, 'word');
-  pickReason(id, T, c);
-}
-/** Nur, was man nicht sieht, muss man behaupten: Jahrzehnt (und auf „Schwer“ das Genre) */
-function pickReason(id, T, c) {
-  const opts = [['dec', G.mode === 'year' ? tx('Gleiches Jahr') : G.mode === 'year2' ? tx('Jahr passt (±2)') : G.mode ? tx('Jahrzehnt passt') : tx('Gleiches Jahrzehnt'), timeRange(T), T.dec]];
-  if (T.g && genreHidden(c)) opts.push(['genre', tx('Gleiches Genre'), tx(GENRE[T.g] || T.g)]);
-  if (T.l && c.l) opts.push(['land', tx('Gleiches Land'), `${flag(T.l)} ${landName(T.l)}`]);
-  $('#reasonTitle').textContent = opts.length > 1 ? tx('Warum passt es?') : tx('Passt das Jahrzehnt?');
-  $('#reasonBtns').innerHTML = opts.map(([r, l, v, d]) => `<button data-reason="${r}">${esc(opts.length > 1 ? l : tx('Ja, ablegen'))}<small>${d ? `<i style="--dc:var(--d${d});display:inline-block;margin-right:6px;vertical-align:-1px"></i>` : ''}${esc(v)}</small></button>`).join('');
-  $('#reasonCard').textContent = `${c.t} – ${c.a}`;
-  $('#reasonPick').dataset.id = id; $('#decPick').classList.add('hidden'); $('#reasonPick').classList.remove('hidden');
+  // Verdeckt: einfach legen – ohne Rückfrage (die würde verraten, dass nichts Sichtbares passt). Es zählt jeder Grund, der stimmt.
+  doPlay(id, real[0] || 'dec');
 }
 function pickDecade(id) {
   $('#decBtns').innerHTML = DECS.map(d => `<button data-dec="${d}" style="--dc:var(--d${d})"><i></i>${esc(decName(d))}</button>`).join('');
-  $('#decPick').dataset.id = id; $('#reasonPick').classList.add('hidden'); $('#decPick').classList.remove('hidden');
+  $('#decPick').dataset.id = id; $('#decPick').classList.remove('hidden');
 }
 
 async function doPlay(id, reason, wish) {
@@ -644,7 +631,7 @@ async function runBots() {
     while (G && my === gen && G.winner == null && G.turn !== ME) {
       renderOpps(); renderBar(); renderHand();
       status(esc(tx('{name} ist dran …', { name: G.players[G.turn].name })));
-      await sleep(1150 + G.R() * 550);   // ruhig „überlegen“ – wie ein Mensch, nicht gleichmäßig
+      await sleep(900 + G.R() * 450);   // ruhig „überlegen“ – wie ein Mensch, nicht gleichmäßig
       if (my !== gen) return;
       await botStep();
     }
@@ -831,7 +818,6 @@ $('#btnDraw').onclick = onDraw;
 $('#btnPlay').onclick = () => { if (myTurn() && sel != null) tryPlay(sel); };
 $('#deck').onclick = onDraw;
 $('#btnEncore').onclick = onEncore;
-$('#reasonBtns').onclick = e => { const b = e.target.closest('[data-reason]'); if (b) doPlay(+$('#reasonPick').dataset.id, b.dataset.reason); };
 $('#decBtns').onclick = e => { const b = e.target.closest('[data-dec]'); if (b) doPlay(+$('#decPick').dataset.id, null, +b.dataset.dec); };
 document.querySelectorAll('.picker [data-cancel]').forEach(b => b.onclick = () => { hidePickers(); sel = null; renderHand(); });
 $('#opps').onclick = async e => {

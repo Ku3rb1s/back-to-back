@@ -233,7 +233,10 @@ const Encore = (() => {
 
   // ---------- Computer-Gegner ----------
   // Wie gut kennt ein Gegner einen Song? Große Hits fast sicher, Unbekanntes geraten – je nach Stufe.
-  const SKILL = { easy: [.25, .4], normal: [.4, .35], hard: [.65, .3] };   // Grundwissen + Zuschlag für Bekanntheit
+  // Stärke folgt der Stufe: Leicht weiß wenig und übersieht manchmal etwas, Schwer weiß viel und riskiert selten
+  const SKILL = { easy: [.3, .3], normal: [.5, .3], hard: [.72, .25] };   // Grundwissen + Zuschlag für Bekanntheit
+  const RISK = { easy: .7, normal: .45, hard: .2 };    // wie oft er ohne sicheres Wissen trotzdem legt
+  const SLIP = { easy: .2, normal: .05, hard: 0 };     // übersieht eine passende Karte und zieht stattdessen
   function knows(s, p, c) {
     const [base, fame] = SKILL[p.bot] || SKILL.normal;
     const f = Math.max(0, Math.min(1, ((c.f || 1) - .6) / .9));   // f ≈ 0,6 … 1,5
@@ -253,7 +256,7 @@ const Encore = (() => {
       const y = c.y + (r() < .35 ? 0 : Math.round((r() - .5) * 8));
       return { ...c, y, dec: decOf(y), sure: false, sureG: true };
     }
-    const off = r() < .45 ? 0 : r() < .5 ? -10 : 10;
+    const off = r() < .5 ? 0 : r() < .5 ? -10 : 10;
     // „Normal“: nur das Jahr ist verdeckt, das Genre sieht man · „Schwer“: beides verdeckt
     if (s.level !== 'hard' || s.theme) return { ...c, dec: c.dec + off, sure: false, sureG: true };
     const g = r() < .5 ? c.g : ['pop', 'rock', 'hiphop', 'dance', 'rnb'][Math.floor(r() * 5)];
@@ -290,9 +293,11 @@ const Encore = (() => {
       if (guess) w -= 5;
       opts.push({ c, reason, guess, w: w + s.R() * 3 });
     }
-    // nicht sicher (nur geschätzt): wie ein vorsichtiger Mensch – erst Sicheres, sonst nur manchmal riskieren (einmal je Zug entschieden)
+    // nicht sicher (nur geschätzt): wie ein Mensch – erst Sicheres, sonst je nach Stufe manchmal riskieren (einmal je Zug entschieden)
     const sure = opts.filter(o => !o.guess);
-    const pick = sure.length ? sure : (s.R() < (s.drewThisTurn ? .6 : .85) ? opts : []);
+    const pick = sure.length ? sure : (s.R() < (RISK[p.bot] ?? RISK.normal) ? opts : []);
+    // Leicht: übersieht ab und zu eine passende Karte (nicht bei offener Strafe und nicht nach dem Ziehen)
+    if (pick.length && !s.pendingDraw && !s.pendingSkip && !s.drewThisTurn && !s.extra && s.R() < (SLIP[p.bot] ?? 0)) return { type: 'draw' };
     if (pick.length) {
       const o = pick.sort((a, b) => b.w - a.w)[0];
       return { type: 'play', cardId: o.c.id, reason: o.reason, wish: o.c.type === 'remix' ? mostDec(p.hand.filter(x => x.id !== o.c.id)) : undefined };
