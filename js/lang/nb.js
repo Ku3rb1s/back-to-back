@@ -286,5 +286,9 @@
     "Link kopiert": "Lenke kopiert",
     "Warte auf {name} …": "Venter på {name} …",
     "Zur Lobby": "Til lobbyen",
-  }
+    "Hmm …": "Hmm …",
+    "Gewusst!": "Visste det!",
+    "Mist!": "Pokker!",
+    "Ups!": "Oi!",
+  },
 };

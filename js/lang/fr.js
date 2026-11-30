@@ -286,5 +286,9 @@
     "Link kopiert": "Lien copié",
     "Warte auf {name} …": "En attente de {name} …",
     "Zur Lobby": "Vers le salon",
-  }
+    "Hmm …": "Hmm …",
+    "Gewusst!": "Je le savais !",
+    "Mist!": "Zut !",
+    "Ups!": "Oups !",
+  },
 };

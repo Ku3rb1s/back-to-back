@@ -14,7 +14,7 @@ const LS = {
   const m = $('meta[name=theme-color]'); if (m) m.content = { graphit: '#0c0c0f', lila: '#0d0a1a', ozean: '#05111a', abend: '#130a0b', wald: '#08110c', oled: '#000000' }[th] || '#0c0c0f';
 })();
 
-const opt = { theme: LS.get('theme', ''), level: LS.get('level', 'normal'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
+const opt = { theme: LS.get('theme', ''), level: LS.get('level', 'easy'), opps: LS.get('opps', 2), music: LS.get('music', true), rules: LS.get('rules', {}) };
 let ME = 0;   // im Raum („Mit Freunden“) die eigene Platznummer
 const online = () => typeof Net !== 'undefined' && Net.on;   // Mit Freunden: Stand kommt vom Raum (js/online.js), Züge gehen dorthin
 const BOTS = [['DJ Vinyl', '🎧'], ['Kassettenkind', '📼'], ['Bassline', '🎸']];
@@ -631,9 +631,11 @@ async function runBots() {
     while (G && my === gen && G.winner == null && G.turn !== ME) {
       renderOpps(); renderBar(); renderHand();
       status(esc(tx('{name} ist dran …', { name: G.players[G.turn].name })));
-      await sleep(900 + G.R() * 450);   // ruhig „überlegen“ – wie ein Mensch, nicht gleichmäßig
+      const pid = G.turn, m = Encore.botMove(G);
+      if (m.guess && G.R() < .5) chipSay(pid, tx('Hmm …'));   // unsicher – man sieht ihn grübeln
+      await sleep(botThink(m, G.players[pid]));
       if (my !== gen) return;
-      await botStep();
+      await botStep(m);
     }
     if (G && my === gen) {
       if (G.winner != null) return endRound();
@@ -642,15 +644,24 @@ async function runBots() {
     }
   } finally { botsRunning = false; }
 }
-async function botStep() {
+/** Bedenkzeit wie bei einem Menschen: Klares geht schnell, Unsicheres dauert, große Hand braucht länger */
+function botThink(m, p) {
+  const j = G.R();
+  if (m.type === 'pass') return 450 + j * 300;                                      // nach dem Ziehen: passt nicht, weiter
+  if (m.type === 'draw' && (G.pendingDraw || G.pendingSkip)) return 550 + j * 350;  // Strafe nehmen – nichts zu überlegen
+  const look = Math.min(p.hand.length, 10) * 35;                                     // Karten durchsehen
+  if (m.guess) return 1500 + look + j * 800;                                          // grübelt
+  if (m.type === 'draw') return 900 + look + j * 500;                                // sucht, findet nichts
+  return 700 + look + j * 500;
+}
+async function botStep(m) {
   const pid = G.turn, p = G.players[pid], my = gen;
   if (p.forgot) { p.forgot = false; if (p.hand.length === 1) Encore.callEncore(G, pid); }
-  const m = Encore.botMove(G);
   if (m.type === 'play') {
     const c = p.hand.find(x => x.id === m.cardId);
     const r = Encore.play(G, pid, m.cardId, m.reason, m.wish);
     if (r.invalid) { Encore.draw(G, pid); return; }   // darf nicht vorkommen – sicherheitshalber weiter
-    await animOppPlay(pid, c, r);
+    await animOppPlay(pid, c, r, m.guess);
   } else if (m.type === 'draw') {
     const pend = G.pendingDraw, skip = G.pendingSkip;
     await animOppDraw(pid, Encore.draw(G, pid), pend, skip);
@@ -660,7 +671,7 @@ async function botStep() {
   }
 }
 /** Zug eines anderen zeigen (Computer-Gegner oder Mitspieler im Raum) – der Zustand ist schon gespielt */
-async function animOppPlay(pid, c, r) {
+async function animOppPlay(pid, c, r, guess) {
   const p = G.players[pid], my = gen;
   Sfx.needle();
   // verdeckt vom Gegner zum Teller, dort umdrehen
@@ -676,6 +687,7 @@ async function animOppPlay(pid, c, r) {
     const what = c.k === 'song' ? `<b>${esc(p.name)}</b>: ${esc(c.t)} – ${esc(c.a)}` : `<b>${esc(p.name)}</b>: ${esc(tx(ACT[c.type][1]))}`;
     status([what, ...(r.effects || []).map(e => esc(fx(e, pid)))].join(' · '));
     renderOpps(); showEffects(r.effects, pid);
+    if (guess && p.hand.length > 1 && G.R() < .5) chipSay(pid, tx('Gewusst!'));   // geraten und getroffen
     if (p.hand.length === 1 && !online()) {   // Zugabe rufen – manchmal vergessen sie es (im Raum meldet der Server)
       if (G.R() < ({ easy: .25, normal: .15, hard: .05 })[p.bot]) p.forgot = true;
       else { Encore.callEncore(G, pid); Sfx.encore(); chipSay(pid, tx('Zugabe!'), 'enc'); }
@@ -688,6 +700,7 @@ async function animOppPlay(pid, c, r) {
     $('#slot').appendChild(wrong);
     wrong = await flipTo(wrong, cardHTML(c, { cls: 'bad' }));
     wrong.animate([{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], { duration: 380 });
+    if (!online()) chipSay(pid, G.R() < .5 ? tx('Mist!') : tx('Ups!'), 'warn');
     status(`<b>${esc(p.name)}</b> <span class="bad">${esc(tx('lag daneben'))}</span>: ${esc([c.t + ': ' + c.y, gName(c)].filter(Boolean).join(' · '))} · +2`);
     await sleep(1200); if (my !== gen) return;
     const wr = wrong.getBoundingClientRect(); wrong.remove();

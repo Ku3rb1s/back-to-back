@@ -286,5 +286,9 @@
     "Link kopiert": "Link copied",
     "Warte auf {name} …": "Waiting for {name} …",
     "Zur Lobby": "To the lobby",
-  }
+    "Hmm …": "Hmm …",
+    "Gewusst!": "Knew it!",
+    "Mist!": "Darn!",
+    "Ups!": "Oops!",
+  },
 };

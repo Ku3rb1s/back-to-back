@@ -2,7 +2,9 @@
 
 ## 0.12.0 – 30.11.2026
 - Keine Rückfrage mehr beim Ablegen verdeckter Karten („Passt das Jahrzehnt?“ verriet, dass nichts Sichtbares passt) – die Karte wird einfach gelegt, es zählt jeder Grund, der stimmt.
-- Computer-Gegner passen jetzt zur Stufe: auf Leicht wissen sie wenig und übersehen manchmal eine Karte, auf Schwer wissen sie viel und raten selten (vorher spielten sie auf Leicht fehlerlos). Sie überlegen etwas kürzer.
+- Computer-Gegner passen jetzt zur Stufe: auf Leicht wissen sie wenig und übersehen manchmal eine Karte, auf Schwer wissen sie viel und raten selten (vorher spielten sie auf Leicht fehlerlos).
+- Gegner wirken menschlicher: Klares geht schnell, bei Unsicherem grübeln sie („Hmm …“), sie freuen sich über einen Treffer („Gewusst!“) und ärgern sich über einen Fehler („Mist!“).
+- Leicht ist jetzt die Standard-Stufe (eine gewählte Stufe bleibt).
 
 ## 0.11.1 – 30.11.2026
 - Stapel wie die Kategorien in Needle Drop direkt auf der Startseite: Mix oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und Kacheln mit farbigem Symbol.

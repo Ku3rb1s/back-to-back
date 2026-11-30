@@ -286,5 +286,9 @@
     "Link kopiert": "Enlace copiado",
     "Warte auf {name} …": "Esperando a {name} …",
     "Zur Lobby": "A la sala",
-  }
+    "Hmm …": "Mmm …",
+    "Gewusst!": "¡Lo sabía!",
+    "Mist!": "¡Vaya!",
+    "Ups!": "¡Uy!",
+  },
 };

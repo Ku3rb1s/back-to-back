@@ -262,7 +262,7 @@ const Encore = (() => {
     const g = r() < .5 ? c.g : ['pop', 'rock', 'hiphop', 'dance', 'rnb'][Math.floor(r() * 5)];
     return { ...c, dec: c.dec + off, g, sure: false, sureG: false };
   }
-  /** Zug des Gegners → { type:'play', cardId, reason, wish } | { type:'draw' } | { type:'pass' } */
+  /** Zug des Gegners → { type:'play', cardId, reason, wish, guess (nur geschätzt) } | { type:'draw' } | { type:'pass' } */
   function botMove(s) {
     const p = cur(s), T = target(s);
     const nextP = s.players[next(s)];
@@ -300,7 +300,7 @@ const Encore = (() => {
     if (pick.length && !s.pendingDraw && !s.pendingSkip && !s.drewThisTurn && !s.extra && s.R() < (SLIP[p.bot] ?? 0)) return { type: 'draw' };
     if (pick.length) {
       const o = pick.sort((a, b) => b.w - a.w)[0];
-      return { type: 'play', cardId: o.c.id, reason: o.reason, wish: o.c.type === 'remix' ? mostDec(p.hand.filter(x => x.id !== o.c.id)) : undefined };
+      return { type: 'play', cardId: o.c.id, reason: o.reason, wish: o.c.type === 'remix' ? mostDec(p.hand.filter(x => x.id !== o.c.id)) : undefined, guess: o.guess };
     }
     if (s.drewThisTurn || s.extra) return { type: 'pass' };
     return { type: 'draw' };
