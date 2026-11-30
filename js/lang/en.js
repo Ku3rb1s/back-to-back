@@ -197,7 +197,7 @@
     "Karte zurück, 2 Strafkarten": "card back, 2 penalty cards",
     "Karten konnten nicht geladen werden": "Couldn’t load the cards",
     "lag daneben": "got it wrong",
-    "Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.": "Play a song that matches the top one – same decade, same genre or same artist. Whoever runs out of cards first gets the encore.",
+    "Leg einen Song ab, der zum obersten passt. Wer zuerst keine Karten mehr hat, gewinnt.": "Play a song that matches the top one. Whoever runs out of cards first wins.",
     "Leicht": "Easy",
     "Los geht’s": "Let’s go",
     "Mixtape": "Mixtape",

@@ -427,11 +427,11 @@ function renderThemes() {
   const icon = x => x.group === 'decades' ? `<b>${esc(x.id)}</b>` : `<svg class="ic"><use href="#i-${CAT_ICON[x.id] || 'music'}"/></svg>`;
   const info = c ? [c.sub ? tx(c.sub) : '', tx(MODE_INFO[c.mode] || '')].filter(Boolean).join(' · ') : tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret');
   box.innerHTML = `<button class="stack-mix ${!opt.theme ? 'on' : ''}" data-cat="" type="button"><span class="mix-ic"><svg class="ic"><use href="#i-music"/></svg></span>
-      <span class="grow"><b>${esc(tx('Mix'))}</b><small>${esc(tx('Alle Genres · gleiches Jahrzehnt, Genre oder Interpret'))}</small></span></button>
+      <span class="grow"><b>${esc(tx('Mix'))}</b><small>${esc(tx('Alle Genres'))}</small></span></button>
     <div class="seg cat-tabs" role="tablist">${STACK_TABS.map(([t, l]) => `<button type="button" data-tab="${t}" class="${t === tab ? 'on' : ''}">${esc(tx(l))}</button>`).join('')}</div>
     <div class="tiles${tab === 'decades' ? ' dec' : ''}">${list.map(x => `<button type="button" class="tile${x.id === opt.theme ? ' on' : ''}" data-cat="${x.id}" style="--c:${x.color};--ci:${ink(x.color)}">
       <span class="tile-ic">${icon(x)}</span><span class="tile-t">${esc(tx(x.name))}</span></button>`).join('')}</div>
-    ${c ? `<div class="stack-info"><i style="--c:${c.color}"></i>${esc(info)}</div>` : ''}`;
+    <div class="stack-info"><i style="--c:${c ? c.color : 'var(--enc1)'}"></i>${esc(info)}</div>`;
 }
 function renderHome() {
   renderHeroCards(); renderHouse(); renderThemes();

@@ -197,7 +197,7 @@
     "Karte zurück, 2 Strafkarten": "kortet tilbake, 2 straffekort",
     "Karten konnten nicht geladen werden": "Kunne ikke laste kortene",
     "lag daneben": "bommet",
-    "Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.": "Legg en sang som passer til den øverste – samme tiår, samme sjanger eller samme artist. Den som først er tom for kort, får ekstranummeret.",
+    "Leg einen Song ab, der zum obersten passt. Wer zuerst keine Karten mehr hat, gewinnt.": "Legg en sang som passer til den øverste. Den som først er tom for kort, vinner.",
     "Leicht": "Lett",
     "Los geht’s": "Kjør",
     "Mixtape": "Mixtape",

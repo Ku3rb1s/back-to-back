@@ -197,7 +197,7 @@
     "Karte zurück, 2 Strafkarten": "la carta vuelve, 2 cartas de castigo",
     "Karten konnten nicht geladen werden": "No se pudieron cargar las cartas",
     "lag daneben": "falló",
-    "Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.": "Juega una canción que encaje con la de arriba – misma década, mismo género o mismo artista. Quien se quede antes sin cartas se lleva el bis.",
+    "Leg einen Song ab, der zum obersten passt. Wer zuerst keine Karten mehr hat, gewinnt.": "Juega una canción que encaje con la de arriba. Gana quien se quede antes sin cartas.",
     "Leicht": "Fácil",
     "Los geht’s": "¡Vamos!",
     "Mixtape": "Mixtape",

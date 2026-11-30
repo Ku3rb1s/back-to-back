@@ -28,7 +28,10 @@ main{max-width:760px}
 .hero-text{color:var(--muted);line-height:1.45;margin:0 auto 14px;max-width:440px}
 .hero-text b{color:var(--text);font-weight:700}
 .opt-h{text-align:left;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 4px 0}
-#btnStart{width:100%;margin-top:20px}
+#btnStart{width:100%;margin-top:18px}
+/* Startseite in drei Karten: Spielen · Stapel · Stufe, Gegner, Hausregeln */
+#home .stage+.stage{margin-top:14px}
+.opts .opt-h:first-child{margin-top:2px}
 
 
 /* ---------- Tisch ---------- */

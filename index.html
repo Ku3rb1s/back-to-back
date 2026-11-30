@@ -47,17 +47,24 @@
       <div class="hero-cards" aria-hidden="true"></div>
       <div class="cat-kicker">Das Kartenspiel mit Songs</div>
       <h1 class="hero-title">Back to Back</h1>
-      <p class="hero-text">Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.</p>
+      <p class="hero-text">Leg einen Song ab, der zum obersten passt. Wer zuerst keine Karten mehr hat, gewinnt.</p>
+      <button class="big" id="btnStart">Spielen</button>
+      <button class="ghost wide" id="btnFriends">Mit Freunden spielen</button>
+    </section>
 
+    <!-- Stapel wie die Kategorien in Needle Drop -->
+    <section class="stage glass opts">
+      <div class="opt-h">Stapel</div>
+      <div class="stacks" id="stacks"></div>
+    </section>
+
+    <section class="stage glass opts">
       <div class="opt-h">Stufe</div>
       <div class="seg glass-seg" id="segLevel">
         <button data-level="easy">Leicht<small>Alles sichtbar</small></button>
         <button data-level="normal">Normal<small>Jahr verdeckt</small></button>
         <button data-level="hard">Schwer<small>Jahr &amp; Genre verdeckt</small></button>
       </div>
-
-      <div class="opt-h">Stapel</div>
-      <div class="stacks" id="stacks"></div>
 
       <div class="opt-h">Gegner</div>
       <div class="seg glass-seg" id="segOpps">
@@ -74,9 +81,6 @@
         <label class="hrow"><span><b>Gleiches Wort im Titel</b><small>Auch passend: ein gemeinsames Wort im Titel („Love“, „Night“ …)</small></span><span class="switch"><input type="checkbox" data-rule="word"><span></span></span></label>
         <label class="hrow"><span><b>Mashup +4</b><small>Zwei Karten mehr im Stapel: passen immer, der Nächste zieht 4</small></span><span class="switch"><input type="checkbox" data-rule="mashup"><span></span></span></label>
       </details>
-
-      <button class="big" id="btnStart">Spielen</button>
-      <button class="ghost wide" id="btnFriends">Mit Freunden spielen</button>
     </section>
   </div>
 

@@ -2,6 +2,7 @@
 
 ## 0.11.1 – 30.11.2026
 - Stapel wie die Kategorien in Needle Drop direkt auf der Startseite: Mix oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und Kacheln mit farbigem Symbol.
+- Startseite aufgeräumt: „Spielen“ und „Mit Freunden spielen“ oben, Stapel als eigene Karte, Stufe, Gegner und Hausregeln zusammen.
 
 ## 0.11.0 – 30.11.2026
 - Neuer Name: **Back to Back**. Bei der letzten Karte ruft man weiter „Zugabe!“.

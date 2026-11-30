@@ -197,7 +197,7 @@
     "Karte zurück, 2 Strafkarten": "carte reprise, 2 cartes de pénalité",
     "Karten konnten nicht geladen werden": "Impossible de charger les cartes",
     "lag daneben": "s’est trompé",
-    "Leg einen Song ab, der zum obersten passt – gleiches Jahrzehnt, gleiches Genre oder gleicher Interpret. Wer zuerst keine Karten mehr hat, bekommt die Zugabe.": "Pose un morceau qui va avec celui du dessus – même décennie, même genre ou même artiste. Le premier sans cartes obtient le rappel.",
+    "Leg einen Song ab, der zum obersten passt. Wer zuerst keine Karten mehr hat, gewinnt.": "Pose une chanson qui va avec celle du dessus. Le premier à ne plus avoir de cartes gagne.",
     "Leicht": "Facile",
     "Los geht’s": "C’est parti",
     "Mixtape": "Mixtape",
