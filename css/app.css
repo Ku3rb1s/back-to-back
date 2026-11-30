@@ -322,36 +322,81 @@ body.playing main{padding-bottom:0}
 /* ---------- Mit Freunden (Lobby, js/online.js) ---------- */
 button.wide{width:100%}
 #btnFriends{margin-top:10px;padding:.8em 1em;font-size:1rem}
+/* Lobby: Code in 5 Feldern, Teilen + QR, Spieler als Plätze, Einstellungen bzw. Zusammenfassung, Start/Warten */
+#lobby .stage+.stage{margin-top:14px}
 .lobby{text-align:center}
-.room-code{font-size:2.6rem;font-weight:800;letter-spacing:.18em;margin:6px 0 4px;padding-left:.18em;font-variant-numeric:tabular-nums;
-  background:linear-gradient(90deg,var(--enc1),var(--enc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.code-boxes{display:flex;justify-content:center;gap:8px;margin:10px 0 6px}
+.code-boxes b{width:48px;height:60px;display:grid;place-items:center;border-radius:14px;font-family:Outfit,system-ui,sans-serif;font-size:1.9rem;font-weight:800;
+  background:rgba(255,255,255,.05) padding-box;border:2px solid transparent;background-clip:padding-box;position:relative}
+.code-boxes b::before{content:"";position:absolute;inset:-2px;border-radius:14px;padding:2px;background:linear-gradient(135deg,var(--enc1),var(--enc2));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .lobby .hero-text{margin-bottom:12px}
-#btnShare{padding:.6em 1.3em}
+.lobby-share{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lobby-share button{padding:.65em .8em;font-size:.95rem}
+.room-qr{margin-top:14px;display:grid;justify-items:center;gap:8px;animation:popc .3s ease}
+.room-qr .qr{width:196px;height:196px;padding:12px;border-radius:18px;background:#fff}
+.room-qr .qr svg{width:100%;height:100%;display:block}
+.room-qr small{color:var(--muted);font-size:.82rem}
 .opt-h span{color:var(--muted);font-weight:600;margin-left:4px}
-.seats{display:grid;gap:6px;margin:8px 0 10px;text-align:left}
-.seat{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:14px;background:rgba(255,255,255,.06);animation:popc .35s cubic-bezier(.2,.9,.3,1.2)}
-.seat .em{font-size:1.35rem;width:30px;text-align:center}
-.seat .who{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat .who small{color:var(--muted);font-weight:500}
-.seat .who>small:last-child{display:block;font-size:.75rem}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;text-align:center}
+.seat{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:18px;background:rgba(255,255,255,.04);animation:popc .35s cubic-bezier(.2,.9,.3,1.2)}
+.seat.me{background:color-mix(in srgb,var(--sc) 12%,transparent)}
+.seat .av{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;
+  background:color-mix(in srgb,var(--sc) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sc) 55%,transparent)}
+.seat.me .av{box-shadow:inset 0 0 0 3px var(--sc)}
+.seat .crown{position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#facc15;color:#1a1200;font-size:.7rem}
+.seat b{font-size:.92rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat small{color:var(--muted);font-size:.72rem;font-weight:600;min-height:1.1em}
 .seat.off{opacity:.55}
-.seat-x{width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,255,255,.07);color:var(--muted);display:grid;place-items:center;flex:none}
-.seat-x .ic{width:16px;height:16px}
-#btnBot{padding:.65em 1em;font-size:.95rem}
+.seat-x{position:absolute;right:8px;top:8px;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--muted);display:grid;place-items:center}
+.seat-x .ic{width:12px;height:12px}
+.seat.add{background:none;cursor:pointer;color:var(--text)}
+.seat.add .av{background:none;box-shadow:none;border:2px dashed var(--enc1);color:var(--enc1);font-size:1.6rem;font-weight:700}
+.seat.free{background:none;animation:none}
+.seat.free .av{background:none;box-shadow:none;border:1.5px dashed rgba(255,255,255,.16)}
+.seat.free b{color:rgba(255,255,255,.3);font-weight:600}
 .lobby-opts.ro .seg button:not(.on){opacity:.45}
 .lobby-opts.ro .hrow{cursor:default}
 .lobby-opts .seg button:disabled{color:var(--text)}
-#btnLobbyStart{width:100%;margin-top:20px}
+.lobby-sum{display:grid;gap:0;padding-top:8px;padding-bottom:8px}
+.lobby-sum .row{display:flex;gap:12px;align-items:baseline;text-align:left;padding:10px 4px}
+.lobby-sum .row+.row{border-top:1px solid var(--line)}
+.lobby-sum .row small{display:block;color:var(--muted);font-size:.78rem;font-weight:600}
+.lobby-sum .row b{font-weight:700;font-size:.95rem}
+#btnLobbyStart{width:100%;margin-top:16px}
 #btnLobbyStart:disabled{opacity:.45;box-shadow:none}
-.lobby-wait{color:var(--muted);margin:16px 0 4px;line-height:1.4}
-#btnLobbyLeave{margin-top:14px}
-.friends .fld{display:grid;gap:6px;text-align:left;margin:0 0 12px;font-size:.85rem;font-weight:700;color:var(--muted)}
-.friends .fld input{color:var(--text)}
+.lobby-wait{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.05);color:var(--muted);line-height:1.4;text-align:left}
+.lobby-wait .dots{display:flex;gap:5px;flex:none}
+.lobby-wait .dots i{width:8px;height:8px;border-radius:50%;background:var(--enc1);animation:wdot 1.2s ease-in-out infinite}
+.lobby-wait .dots i:nth-child(2){animation-delay:.2s}.lobby-wait .dots i:nth-child(3){animation-delay:.4s}
+@keyframes wdot{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lobby-wait .dots i{animation:none;opacity:.8}}
+#btnLobbyLeave{display:block;margin:14px auto 0}
+/* Einrichten: wer bin ich, Raum erstellen, Code eingeben */
+.friends .me-row{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.05);margin:4px 0 12px}
+.friends .me-av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;background:color-mix(in srgb,var(--enc1) 18%,transparent);box-shadow:inset 0 0 0 2px var(--enc1)}
+.friends .me-row .grow{flex:1;min-width:0;display:grid;gap:2px}
+.friends .me-row small{color:var(--muted);font-size:.78rem;font-weight:700}
+.friends .me-row input{background:none;border:none;padding:0;font-size:1.2rem;font-weight:800;color:var(--text);outline:none;min-width:0;width:100%}
+.friends .way{display:flex;align-items:center;gap:14px;width:100%;text-align:left;white-space:normal;padding:12px 14px;border-radius:18px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-weight:400}
+.friends .way .way-ic{width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:1.7rem;font-weight:700;color:#06201d;
+  background:linear-gradient(160deg,#5eead4,var(--enc1))}
+.friends .way .grow{flex:1;min-width:0;display:grid;gap:2px}
+.friends .way b{font-size:1.05rem;font-weight:800}
+.friends .way small{color:var(--muted);font-size:.8rem}
+.friends .way .chev{width:18px;height:18px;opacity:.5;flex:none}
 .friends .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:14px 0}
 .friends .or::before,.friends .or::after{content:"";flex:1;height:1px;background:var(--line)}
-.friends .join-row{display:flex;gap:8px;margin-bottom:14px}
-.friends .join-row input{flex:1;color:var(--text);text-transform:uppercase;letter-spacing:.2em;font-weight:700;text-align:center}
-.friends .join-row button{padding:.7em 1.1em;font-size:1rem}
+.friends .join-box{padding:14px;border-radius:18px;background:rgba(255,255,255,.05);text-align:left;margin-bottom:10px}
+.friends .jb-h{font-weight:800;margin-bottom:10px}
+.code-in{position:relative;display:block;margin-bottom:12px}
+.code-in input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;text-transform:uppercase}
+.code-in .cells{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;pointer-events:none}
+.code-in .cells i{height:56px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-family:Outfit,system-ui,sans-serif;font-size:1.6rem;font-weight:800;
+  background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line)}
+.code-in .cells i.cur{box-shadow:inset 0 0 0 2px var(--enc1)}
+#btnJoin:disabled{opacity:.45;box-shadow:none}
 .opp.away .av{opacity:.45;filter:grayscale(.6)}
 
 /* Hand ruhiger: Farbbänder und Aktionsfarben gedämpft – voll nur bei der gewählten/berührten Karte */

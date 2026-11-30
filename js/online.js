@@ -140,26 +140,43 @@ const Net = (() => {
     if ($('#endDlg').open) $('#endDlg').close();
     document.body.classList.remove('playing');
     $('#home').classList.add('hidden'); $('#table').classList.add('hidden'); $('#lobby').classList.remove('hidden'); $('#btnQuit').classList.add('hidden');
-    $('#roomCode').textContent = S.code;
+    if ($('#qrBox').dataset.code !== S.code) $('#qrBox').classList.add('hidden');   // anderer Raum: alten QR-Code nicht zeigen
+    $('#roomCode').innerHTML = [...S.code].map(c => `<b>${esc(c)}</b>`).join('');
+    $('#roomCode').setAttribute('aria-label', tx('Code') + ' ' + [...S.code].join(' '));
     const host = isHost(), hostSeat = S.seats[S.host];
     $('#lobbyN').textContent = `${S.seats.length}/6`;
-    $('#seats').innerHTML = S.seats.map((s, i) => `<div class="seat ${s.on ? '' : 'off'}">
-      <span class="em">${esc(s.emoji)}</span><span class="who">${esc(s.name)}${i === ME ? ` <small>(${esc(tx('du'))})</small>` : ''}
-        <small>${esc(i === S.host ? tx('Gastgeber') : s.bot ? tx('Computer') : s.on ? '' : tx('ohne Verbindung'))}</small></span>
-      ${host && i !== ME ? `<button class="seat-x" data-remove="${i}" aria-label="${esc(tx('Entfernen'))}"><svg class="ic"><use href="#i-x"/></svg></button>` : ''}</div>`).join('');
-    $('#btnBot').classList.toggle('hidden', !host || S.seats.length >= 6);
-    // Stufe und Hausregeln: der Gastgeber stellt ein, die anderen sehen es
-    const o = $('#lobbyOpts'); o.classList.toggle('ro', !host);
+    // Spieler als Plätze (3 je Reihe): Avatar, Name, Rolle; Gastgeber füllt einen freien Platz mit „+ Computer“
+    const COLS = ['#22d3c5', '#ff5fb0', '#a78bfa', '#facc15', '#38bdf8', '#22d3c5'];
+    const used = S.seats.length + (host && S.seats.length < 6 ? 1 : 0), shown = Math.min(6, Math.max(3, Math.ceil(used / 3) * 3));
+    $('#seats').innerHTML = Array.from({ length: shown }, (_, i) => {
+      const s = S.seats[i];
+      if (s) return `<div class="seat ${i === ME ? 'me' : ''} ${s.on ? '' : 'off'}" style="--sc:${COLS[i]}">
+        <span class="av">${esc(s.emoji)}${i === S.host ? '<span class="crown" aria-hidden="true">♛</span>' : ''}</span>
+        <b>${esc(s.name)}</b><small>${esc(i === ME ? tx('du') : s.bot ? tx('Computer') : !s.on ? tx('ohne Verbindung') : i === S.host ? tx('Gastgeber') : '')}</small>
+        ${host && i !== ME ? `<button class="seat-x" data-remove="${i}" aria-label="${esc(tx('Entfernen') + ' ' + s.name)}"><svg class="ic"><use href="#i-x"/></svg></button>` : ''}</div>`;
+      if (i === S.seats.length && host) return `<button class="seat add" data-bot type="button"><span class="av">+</span><b>${esc(tx('Computer'))}</b><small>${esc(tx('dazunehmen'))}</small></button>`;
+      return `<div class="seat free" aria-hidden="true"><span class="av"></span><b>${esc(tx('frei'))}</b><small></small></div>`;
+    }).join('');
+    // Stufe und Hausregeln: der Gastgeber stellt ein, die anderen sehen eine ruhige Zusammenfassung
+    const o = $('#lobbyOpts');
     o.querySelectorAll('[data-level]').forEach(b => { b.classList.toggle('on', b.dataset.level === S.opt.level); b.disabled = !host; });
     const r = { ...Encore.RULES, ...S.opt.rules };
     o.querySelectorAll('[data-rule]').forEach(i => { i.checked = !!r[i.dataset.rule]; i.disabled = !host; });
     const ch = Object.keys(Encore.RULES).filter(k => r[k] !== Encore.RULES[k]).length;
     o.querySelector('.house small').textContent = ch ? tx('{n} geändert', { n: ch }) : tx('Standard');
+    $('#lobbyOptsBox').classList.toggle('hidden', !host);
+    $('#lobbySum').classList.toggle('hidden', host);
+    if (!host) {
+      const lv = $(`#segLevel [data-level="${S.opt.level}"]`), lvT = lv ? [...lv.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' · ') : S.opt.level;
+      const on = [...document.querySelectorAll('#house [data-rule]')].filter(i => r[i.dataset.rule]).map(i => i.closest('.hrow').querySelector('b').textContent);
+      $('#lobbySum').innerHTML = `<div class="row"><span><small>${esc(tx('Stufe'))}</small><b>${esc(lvT)}</b></span></div>
+        <div class="row"><span><small>${esc(tx('Hausregeln'))}</small><b>${esc(ch ? (on.join(' · ') || '–') : tx('Standard'))}</b></span></div>`;
+    }
     $('#btnLobbyStart').classList.toggle('hidden', !host);
     $('#btnLobbyStart').disabled = S.seats.length < 2;
-    $('#lobbyWait').classList.toggle('hidden', host);
-    $('#lobbyWait').textContent = tx('Warte, bis {name} das Spiel startet …', { name: hostSeat?.name || '' });
-    if (host && S.seats.length < 2) { $('#lobbyWait').classList.remove('hidden'); $('#lobbyWait').textContent = tx('Warte auf Mitspieler – oder nimm Computer-Gegner dazu.'); }
+    $('#btnLobbyStart').textContent = S.seats.length < 2 ? tx('Spiel starten') : tx('Spiel starten') + ' · ' + tx('{n} Spieler', { n: S.seats.length });
+    $('#lobbyWait').classList.toggle('hidden', host && S.seats.length >= 2);
+    $('#lobbyWaitT').textContent = host ? tx('Warte auf Mitspieler – oder nimm Computer-Gegner dazu.') : tx('Warte, bis {name} das Spiel startet …', { name: hostSeat?.name || '' });
   }
   // Stufe und Hausregeln einmal aus der Startseite übernehmen (gleiche Knöpfe, schon übersetzt)
   function buildLobbyOpts() {
@@ -174,9 +191,16 @@ const Net = (() => {
 
   // ---------- Beitreten ----------
   function openFriends(code = '') {
-    $('#fName').value = me().name; $('#fCode').value = code || '';
+    $('#fName').value = me().name; $('#fCode').value = code || ''; codeCells();
+    $('#fAv').textContent = me().emoji;
     $('#friendsDlg').showModal();
     if (!me().name) $('#fName').focus();
+  }
+  /** Code-Eingabe: 5 Felder zeigen, was im (unsichtbaren) Feld steht */
+  function codeCells() {
+    const v = $('#fCode').value, focused = document.activeElement === $('#fCode');
+    [...$('#friendsDlg .cells').children].forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('cur', focused && i === Math.min(v.length, 4)); });
+    $('#btnJoin').disabled = v.length !== 5;
   }
   function saveName() {
     const n = $('#fName').value.replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -206,15 +230,34 @@ const Net = (() => {
     finally { b.disabled = false; }
   }
 
+  // QR-Code (qrcode-generator 1.4.4, MIT, Kazuhiko Arase – liegt im Spiel selbst, kein fremder Server)
+  let qrLib = null;
+  const loadQr = () => qrLib ||= new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'js/qrcode.min.js?v=1';
+    s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(new Error('qr')); };
+    document.head.appendChild(s);
+  });
+
   // ---------- Bedienung ----------
   $('#btnFriends').onclick = () => openFriends();
   $('#friendsDlg').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#friendsDlg')) $('#friendsDlg').close(); });
   $('#btnCreate').onclick = create;
   $('#btnJoin').onclick = () => { if (saveName()) join($('#fCode').value); };
-  $('#fCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  $('#fCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); codeCells(); };
+  $('#fCode').onfocus = $('#fCode').onblur = codeCells;
   $('#fCode').onkeydown = e => { if (e.key === 'Enter') $('#btnJoin').click(); };
-  $('#btnBot').onclick = () => { Sfx.tap(); send({ t: 'bot' }); };
-  $('#seats').onclick = e => { const b = e.target.closest('[data-remove]'); if (b) send({ t: 'remove', pid: +b.dataset.remove }); };
+  $('#btnQr').onclick = async () => {
+    const box = $('#qrBox'), open = box.classList.toggle('hidden') === false;
+    $('#btnQr').setAttribute('aria-expanded', String(open));
+    if (open && box.dataset.code !== S.code) {
+      try { const qrcode = await loadQr(); const q = qrcode(0, 'M'); q.addData(roomLink(S.code)); q.make(); $('#qrImg').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); box.dataset.code = S.code; }
+      catch { box.classList.add('hidden'); toast(tx('Keine Verbindung')); }
+    }
+  };
+  $('#seats').onclick = e => {
+    const b = e.target.closest('[data-remove]'); if (b) return send({ t: 'remove', pid: +b.dataset.remove });
+    if (e.target.closest('[data-bot]')) { Sfx.tap(); send({ t: 'bot' }); }
+  };
   $('#btnLobbyStart').onclick = () => { Sfx.unlock(); Music.unlock(); send({ t: 'start' }); };
   $('#btnLobbyLeave').onclick = async () => { if (await ask(tx('Du kannst mit dem Code jederzeit wieder beitreten, solange das Spiel nicht läuft.'), tx('Verlassen'), { title: tx('Raum verlassen?') })) leave(); };
   $('#btnShare').onclick = async () => {

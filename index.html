@@ -17,7 +17,7 @@
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=2">
 <link rel="stylesheet" href="css/base.css?v=2">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -88,17 +88,20 @@
   <div id="lobby" class="hidden">
     <section class="stage glass lobby">
       <div class="cat-kicker">Mit Freunden</div>
-      <div class="room-code" id="roomCode" data-no-tx></div>
+      <div class="code-boxes" id="roomCode" data-no-tx></div>
       <p class="hero-text">Schick deinen Freunden den Link oder den Code. Jeder spielt auf seinem Handy.</p>
-      <button class="ghost" id="btnShare">Link teilen</button>
+      <div class="lobby-share"><button class="ghost" id="btnShare">Link teilen</button><button class="ghost" id="btnQr" aria-expanded="false">QR-Code</button></div>
+      <div class="room-qr hidden" id="qrBox"><div class="qr" id="qrImg" data-no-tx></div><small>Mit der Kamera scannen, um beizutreten.</small></div>
+    </section>
+    <section class="stage glass opts">
       <div class="opt-h">Spieler <span id="lobbyN" data-no-tx></span></div>
       <div class="seats" id="seats"></div>
-      <button class="ghost wide" id="btnBot">+ Computer-Gegner</button>
-      <div class="lobby-opts" id="lobbyOpts"></div>
-      <button class="big" id="btnLobbyStart">Spiel starten</button>
-      <p class="lobby-wait hidden" id="lobbyWait" data-no-tx></p>
-      <button class="link" id="btnLobbyLeave">Raum verlassen</button>
     </section>
+    <section class="stage glass opts" id="lobbyOptsBox"><div class="lobby-opts" id="lobbyOpts"></div></section>
+    <section class="stage glass opts lobby-sum hidden" id="lobbySum" data-no-tx></section>
+    <button class="big" id="btnLobbyStart">Spiel starten</button>
+    <div class="lobby-wait hidden" id="lobbyWait"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="lobbyWaitT" data-no-tx></span></div>
+    <button class="link" id="btnLobbyLeave">Raum verlassen</button>
   </div>
 
   <!-- ============ Tisch ============ -->
@@ -185,10 +188,14 @@
 <dialog id="friendsDlg" class="ask friends">
   <h3>Mit Freunden spielen</h3>
   <p>Jeder spielt auf seinem Handy. Erstelle einen Raum und schick den Link – oder gib den Code eines Raums ein.</p>
-  <label class="fld"><span>Dein Name</span><input id="fName" maxlength="20" autocomplete="nickname" placeholder="Name"></label>
-  <button class="big wide" id="btnCreate">Raum erstellen</button>
+  <label class="me-row"><span class="me-av" id="fAv" data-no-tx></span><span class="grow"><small>Dein Name</small><input id="fName" maxlength="20" autocomplete="nickname" placeholder="Name"></span></label>
+  <button class="way" id="btnCreate" type="button"><span class="way-ic" aria-hidden="true">+</span><span class="grow"><b>Raum erstellen</b><small>Du lädst ein und bist Gastgeber.</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   <div class="or"><span>oder</span></div>
-  <div class="join-row"><input id="fCode" maxlength="5" placeholder="Code" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code"><button class="big" id="btnJoin">Beitreten</button></div>
+  <div class="join-box">
+    <div class="jb-h">Code eingeben</div>
+    <label class="code-in"><input id="fCode" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code" inputmode="text"><span class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></label>
+    <button class="big wide" id="btnJoin" disabled>Beitreten</button>
+  </div>
   <button class="link" data-close>Abbrechen</button>
 </dialog>
 
@@ -220,17 +227,17 @@
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
 <script src="js/umzug.js?v=2"></script>
-<script src="js/lang/en.js?v=12"></script>
-<script src="js/lang/fr.js?v=12"></script>
-<script src="js/lang/es.js?v=12"></script>
-<script src="js/lang/nb.js?v=12"></script>
+<script src="js/lang/en.js?v=13"></script>
+<script src="js/lang/fr.js?v=13"></script>
+<script src="js/lang/es.js?v=13"></script>
+<script src="js/lang/nb.js?v=13"></script>
 <script src="js/profile.js?v=2"></script>
 <script src="js/sync.js?v=4"></script>
 <script src="js/i18n.js?v=2"></script>
 <script src="js/deezer.js?v=2"></script>
 <script src="js/engine.js?v=7"></script>
 <script src="js/game.js?v=13"></script>
-<script src="js/online.js?v=3"></script>
+<script src="js/online.js?v=4"></script>
 <script src="js/pwa.js?v=3"></script>
 </body>
 </html>

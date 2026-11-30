@@ -2,6 +2,7 @@
 
 ## 0.11.1 – 30.11.2026
 - Stapel wie die Kategorien in Needle Drop direkt auf der Startseite: Mix oben, darunter Reiter (Jahrzehnte · Genres · Spezial) und Kacheln mit farbigem Symbol.
+- Mit Freunden neu gestaltet: Einrichten mit Avatar, „Raum erstellen“ und Code in 5 Feldern; Lobby mit großem Code, QR-Code zum Scannen, Spielern als Plätze (Krone für den Gastgeber, „+ Computer“ im freien Platz), Zusammenfassung für Gäste und „Spiel starten · n Spieler“.
 - Startseite aufgeräumt: „Spielen“ und „Mit Freunden spielen“ oben, Stapel als eigene Karte, Stufe, Gegner und Hausregeln zusammen.
 
 ## 0.11.0 – 30.11.2026
