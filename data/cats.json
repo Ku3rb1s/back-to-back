@@ -9,7 +9,8 @@
    "sub": "",
    "color": "#d4a017",
    "mode": "year2",
-   "n": 123
+   "n": 123,
+   "land": false
   },
   {
    "id": "70s",
@@ -18,7 +19,8 @@
    "sub": "",
    "color": "#e08a1e",
    "mode": "year2",
-   "n": 195
+   "n": 195,
+   "land": false
   },
   {
    "id": "80s",
@@ -27,7 +29,8 @@
    "sub": "",
    "color": "#e043f5",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "90s",
@@ -36,7 +39,8 @@
    "sub": "",
    "color": "#7c4dff",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "00s",
@@ -45,7 +49,8 @@
    "sub": "",
    "color": "#3b82f6",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "10s",
@@ -54,7 +59,8 @@
    "sub": "",
    "color": "#10b981",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "20s",
@@ -63,7 +69,8 @@
    "sub": "",
    "color": "#8ace00",
    "mode": "year",
-   "n": 172
+   "n": 172,
+   "land": true
   },
   {
    "id": "pop",
@@ -72,7 +79,8 @@
    "sub": "Chart-Pop von früher bis heute",
    "color": "#ff6eb4",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "rap",
@@ -81,7 +89,8 @@
    "sub": "US-Rap von den 90ern bis heute",
    "color": "#f5b301",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "rnb",
@@ -90,7 +99,8 @@
    "sub": "Klassiker aus den 90ern und 2000ern",
    "color": "#a855f7",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "rock",
@@ -99,7 +109,8 @@
    "sub": "Klassiker und große Hymnen",
    "color": "#e11d1d",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "edm",
@@ -108,7 +119,8 @@
    "sub": "Avicii, Guetta, Calvin Harris & Dance-Klassiker",
    "color": "#5b5cf6",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "latin",
@@ -117,7 +129,8 @@
    "sub": "Reggaeton und Latin-Hits",
    "color": "#ff7a1a",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "kpop",
@@ -126,7 +139,8 @@
    "sub": "BTS, BLACKPINK, Stray Kids & Co.",
    "color": "#ff4fd8",
    "mode": "year2",
-   "n": 187
+   "n": 187,
+   "land": false
   },
   {
    "id": "country",
@@ -135,7 +149,8 @@
    "sub": "Von Dolly Parton bis Morgan Wallen",
    "color": "#c58b4b",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "indie",
@@ -144,7 +159,8 @@
    "sub": "Arctic Monkeys, The Killers & Co.",
    "color": "#4fb3a9",
    "mode": "decade",
-   "n": 159
+   "n": 159,
+   "land": true
   },
   {
    "id": "afrohouse",
@@ -153,7 +169,8 @@
    "sub": "Tanzflächen-Hits mit Afro-Groove",
    "color": "#d9772b",
    "mode": "year",
-   "n": 99
+   "n": 99,
+   "land": false
   },
   {
    "id": "afrobeats",
@@ -162,7 +179,8 @@
    "sub": "Burna Boy, Wizkid, Rema & Co.",
    "color": "#22a06b",
    "mode": "year2",
-   "n": 131
+   "n": 131,
+   "land": false
   },
   {
    "id": "derap",
@@ -171,7 +189,8 @@
    "sub": "Von den Klassikern bis heute",
    "color": "#c81e4a",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "depop",
@@ -180,7 +199,8 @@
    "sub": "Deutschsprachige Pop-Hits",
    "color": "#38bdf8",
    "mode": "year2",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "film",
@@ -189,7 +209,8 @@
    "sub": "Soundtracks und Titelsongs",
    "color": "#d62d3a",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": false
   },
   {
    "id": "disney",
@@ -198,7 +219,8 @@
    "sub": "Die großen Disney-Songs im Original",
    "color": "#2f6bff",
    "mode": "decade",
-   "n": 84
+   "n": 84,
+   "land": false
   },
   {
    "id": "esc",
@@ -207,7 +229,8 @@
    "sub": "Sieger und Fan-Lieblinge",
    "color": "#9b5cf6",
    "mode": "decade",
-   "n": 159
+   "n": 159,
+   "land": true
   },
   {
    "id": "christmas",
@@ -216,7 +239,8 @@
    "sub": "Last Christmas, All I Want for Christmas …",
    "color": "#d9343b",
    "mode": "decade",
-   "n": 146
+   "n": 146,
+   "land": true
   },
   {
    "id": "love",
@@ -225,7 +249,8 @@
    "sub": "Die großen Balladen",
    "color": "#e0607e",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "party",
@@ -234,7 +259,8 @@
    "sub": "Was jede Party zum Kochen bringt",
    "color": "#f59e0b",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": true
   },
   {
    "id": "musical",
@@ -243,7 +269,8 @@
    "sub": "Broadway, Wicked, König der Löwen …",
    "color": "#b45cff",
    "mode": "decade",
-   "n": 111
+   "n": 111,
+   "land": false
   },
   {
    "id": "billion",
@@ -252,7 +279,8 @@
    "sub": "Über 1 Mrd. Spotify-Streams",
    "color": "#e5a50a",
    "mode": "decade",
-   "n": 200
+   "n": 200,
+   "land": true
   }
  ]
 }

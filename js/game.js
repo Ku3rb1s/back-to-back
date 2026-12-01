@@ -1,5 +1,5 @@
 /* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.12.1';
+const APP_VERSION = '0.12.2';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -347,11 +347,11 @@ let CATLIST = null; const CATCARDS = {};
 const CAT_GROUPS = [['decades', 'Jahrzehnte'], ['intl', 'International'], ['afro', 'Afro'], ['de', 'Deutsch'], ['special', 'Spezial']];
 async function loadCatList() {
   if (CATLIST) return CATLIST;
-  try { CATLIST = (await (await fetch('data/cats.json?v=1')).json()).cats; } catch { CATLIST = []; }
+  try { CATLIST = (await (await fetch('data/cats.json?v=2')).json()).cats; } catch { CATLIST = []; }
   return CATLIST;
 }
 async function loadCat(id) {
-  if (!CATCARDS[id]) CATCARDS[id] = fetch(`data/cats/${id}.json?v=1`).then(r => r.json()).catch(() => null);
+  if (!CATCARDS[id]) CATCARDS[id] = fetch(`data/cats/${id}.json?v=2`).then(r => r.json()).catch(() => null);
   return CATCARDS[id];
 }
 const catOf = id => CATLIST?.find(c => c.id === id);
@@ -359,7 +359,7 @@ const catName = id => catOf(id) ? tx(catOf(id).name) : '';
 const MODE_INFO = { decade: 'Auch das Nachbar-Jahrzehnt passt.', year2: 'Statt Jahrzehnt: Jahr ±2 passt.', year: 'Statt Jahrzehnt: das gleiche Jahr passt.' };
 async function loadCards() {
   if (CARDS) return CARDS;
-  const r = await fetch('data/cards.json?v=4'); CARDS = (await r.json()).cards; return CARDS;
+  const r = await fetch('data/cards.json?v=5'); CARDS = (await r.json()).cards; return CARDS;
 }
 async function startMatch() {
   Sfx.unlock(); Music.unlock();

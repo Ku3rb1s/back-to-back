@@ -1,5 +1,8 @@
 # Neuerungen
 
+## 0.12.2 – 1.12.2026
+- Flaggen: fast alle Karten zeigen jetzt das Herkunftsland des Interpreten (MusicBrainz) – „gleiches Land“ passt damit auch wirklich. In Stapeln, in denen fast alle aus einem Land kommen (z. B. Deutschrap, K-Pop, Country), zählt das Land nicht.
+
 ## 0.12.1 – 30.11.2026
 - Das Jahrzehnt auf einer Aktionskarte zählt jetzt mit: liegt z. B. ein Rewind „2010er“ oben, passen 2010er-Songs – und weiter alles, was zum Song darunter passt.
 
