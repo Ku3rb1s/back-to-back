@@ -1,5 +1,5 @@
 /* Back to Back (intern: Encore) – Anzeige und Ablauf im Browser (Regeln und Computer-Gegner: js/engine.js) */
-const APP_VERSION = '0.12.2';
+const APP_VERSION = '0.12.3';
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -145,7 +145,7 @@ function cardHTML(c, { hidden = false, back = false, cls = '' } = {}) {
   return `<div class="card song ${cls}" data-id="${c.id}" style="${hidden ? '' : `--dc:var(--d${c.dec})`}" aria-label="${esc(label)}">
     <div class="cv"><img src="${coverUrl(c.c)}" alt="" draggable="false" onerror="this.remove()"></div>
     <div class="ti">${esc(c.t)}</div><div class="ar">${esc(c.a)}</div>
-    ${hidden ? `<div class="band hid"><b>? ? ? ?</b>${c.g ? `<span class="${hideG ? '' : 'g'}">${hideG ? '?' : esc(gName(c))}</span>` : ''}</div>` : `<div class="band"><b>${c.y}</b>${c.l && landOn() ? `<i class="fl" title="${esc(landName(c.l))}">${flag(c.l)}</i>` : ''}${c.g ? `<span>${esc(gName(c))}</span>` : ''}</div>`}</div>`;
+    ${hidden ? `<div class="band hid"><b>? ? ? ?</b>${c.g || hideG ? `<span class="${hideG ? '' : 'g'}">${hideG ? '?' : esc(gName(c))}</span>` : ''}</div>` : `<div class="band"><b>${c.y}</b>${c.l && landOn() ? `<i class="fl" title="${esc(landName(c.l))}">${flag(c.l)}</i>` : ''}${c.g ? `<span>${esc(gName(c))}</span>` : ''}</div>`}</div>`;
 }
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 const center = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -466,7 +466,7 @@ function tryPlay(id) {
     return doPlay(id, real[0]);
   }
   // Verdeckt: einfach legen – ohne Rückfrage (die würde verraten, dass nichts Sichtbares passt). Es zählt jeder Grund, der stimmt.
-  doPlay(id, real[0] || 'dec');
+  doPlay(id, 'auto');
 }
 function pickDecade(id) {
   $('#decBtns').innerHTML = DECS.map(d => `<button data-dec="${d}" style="--dc:var(--d${d})"><i></i>${esc(decName(d))}</button>`).join('');
@@ -561,7 +561,7 @@ async function drawAnim(pid, cards) {
 let newId = null;   // eben gezogene Karte (markiert „Neu“)
 async function onDraw() {
   if (!myTurn()) return;
-  hidePickers(); sel = null; newId = null;
+  hidePickers(); sel = null; newId = null; preCalled = false;   // vorab gerufene „Zugabe!“ gilt nur, wenn man in diesem Zug ablegt
   const pend = G.pendingDraw, skip = G.pendingSkip, done = !pend && !skip && (G.drewThisTurn || G.extra);
   if (online()) { busy = true; renderAll(); return Net.send({ t: done ? 'pass' : 'draw' }); }
   if (done) { Encore.pass(G, ME); status('&nbsp;'); }

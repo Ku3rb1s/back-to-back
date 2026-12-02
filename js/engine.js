@@ -136,8 +136,10 @@ const Encore = (() => {
     if (s.drewThisTurn && s.lastDrawn != null && c.id !== s.lastDrawn) return { ok: false, invalid: true, onlyDrawn: true };
     // Aktionskarten sieht jeder: passt sie nicht, wird sie abgelehnt (keine Strafe – es gibt nichts zu wissen)
     if (c.k === 'act' && !real.length) return { ok: false, invalid: true };
-    // Song auf „Normal“: der genannte Grund muss stimmen; sonst (und bei Aktionen) genügt, dass sie passt
-    const claimOk = c.k === 'song' && s.level !== 'easy' && !real.includes('any') ? real.includes(reason) : real.length > 0;
+    // offene Strafe (+2/+4/Pause): nur passende Konter-Karte – sonst abgelehnt (die Strafe darf nicht weiterwandern)
+    if ((s.pendingDraw > 0 || s.pendingSkip) && !real.length) return { ok: false, invalid: true };
+    // es zählt jeder Grund, der stimmt (verdeckt gelegt: passt die Karte, ist es richtig – egal, was man vermutet hat)
+    const claimOk = real.length > 0;
     s.stats.played++;
     if (!claimOk) {
       if (s.level === 'easy' && c.k === 'song' && real.length === 0) return { ok: false, invalid: true };

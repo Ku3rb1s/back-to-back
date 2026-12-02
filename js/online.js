@@ -84,6 +84,7 @@ const Net = (() => {
     if (!G && m.t !== 'state') return;
     if (m.t === 'upd') {
       S.seats = m.seats; S.host = m.host; setMatch(m.match); G = toG(m.view);
+      if ($('#endDlg').open) Net.endButtons(match?.over);   // Gastgeber gewechselt, während das Ergebnis offen ist
       busy = false; renderAll(); return;   // auch die Antwort auf einen nicht angenommenen Zug
     }
     // ein Zug: neuen Stand übernehmen und den Zug genauso zeigen wie im Solo-Spiel
@@ -292,8 +293,9 @@ const Net = (() => {
     endAgain() { if (isHost()) send({ t: 'next' }); },
     async endHome() {
       if (isHost()) return send({ t: 'lobby' });
-      $('#endDlg').close();
-      if (await ask(tx('Ein Computer-Gegner spielt für dich weiter.'), tx('Verlassen'), { title: tx('Raum verlassen?') })) leave(); else if (G) $('#endDlg').showModal();
+      $('#endDlg').close(); const my = gen;
+      // Abbrechen: Ergebnis nur wieder zeigen, wenn inzwischen keine neue Runde läuft
+      if (await ask(tx('Ein Computer-Gegner spielt für dich weiter.'), tx('Verlassen'), { title: tx('Raum verlassen?') })) leave(); else if (my === gen && G?.winner != null) $('#endDlg').showModal();
     },
   };
 })();

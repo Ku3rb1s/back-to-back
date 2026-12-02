@@ -1,5 +1,11 @@
 # Neuerungen
 
+## 0.12.3 – 2.12.2026
+- Mit Freunden: Das Handy bekommt Jahr, Land (und auf Schwer das Genre) verdeckter Karten nicht mehr – nachsehen geht nicht. Der Raum prüft selbst, ob die Karte passt (es zählt jeder Grund, der stimmt).
+- Ist bei offener +2/+4/Pause eine Song-Karte gelegt worden, wanderte die Strafe weiter – jetzt wird sie abgelehnt.
+- Raum: Wer lange kein Lebenszeichen sendet (gesperrtes Handy), wird nach 75 s von einem Computer-Gegner vertreten, statt dass das Spiel hängt; doppeltes Tippen auf Start/Nächste Runde zählt nur einmal; vorab gerufene „Zugabe!“ verfällt, wenn man zieht oder passt; neue Räume starten auf Leicht.
+- Ergebnis im Raum: neuer Gastgeber sieht sofort seine Knöpfe; „Verlassen“ → Abbrechen öffnet das alte Ergebnis nicht über einer neuen Runde.
+
 ## 0.12.2 – 1.12.2026
 - Flaggen: fast alle Karten zeigen jetzt das Herkunftsland des Interpreten (MusicBrainz) – „gleiches Land“ passt damit auch wirklich. In Stapeln, in denen fast alle aus einem Land kommen (z. B. Deutschrap, K-Pop, Country), zählt das Land nicht.
 

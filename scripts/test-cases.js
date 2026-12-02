@@ -22,10 +22,16 @@ const give = (s, pid, ...cs) => { s.players[pid].hand.push(...cs); return cs; };
 // Leicht: nicht passender Song wird abgelehnt (keine Strafe)
 { const s = game(); const [x] = give(s, 0, song(1970, 'rnb')); const n = s.players[0].hand.length; const r = E.play(s, 0, x.id, 'dec');
   t('Leicht: falsche Karte abgelehnt', r.invalid && s.players[0].hand.length === n && s.turn === 0); }
-// Normal: falscher Grund → Karte bleibt, +2, aufgedeckt, nächster dran
-{ const s = game(3, { level: 'normal' }); const [x] = give(s, 0, song(1999, 'pop')); const n = s.players[0].hand.length; const r = E.play(s, 0, x.id, 'dec');
-  t('Normal: falscher Grund kostet 2 Karten', !r.ok && s.players[0].hand.length === n + 2); t('Normal: Karte danach aufgedeckt', s.seen[0][x.id]); t('Normal: danach der Nächste', s.turn === 1);
-  const s2 = game(3, { level: 'normal' }); const [y] = give(s2, 0, song(1999, 'pop')); t('Normal: richtiger Grund (Genre) ok', E.play(s2, 0, y.id, 'genre').ok); }
+// Normal: passt nicht → Karte bleibt, +2, aufgedeckt, nächster dran
+{ const s = game(3, { level: 'normal' }); const [x] = give(s, 0, song(1970, 'rnb')); const n = s.players[0].hand.length; const r = E.play(s, 0, x.id, 'auto');
+  t('Normal: passt nicht kostet 2 Karten', !r.ok && s.players[0].hand.length === n + 2); t('Normal: Karte danach aufgedeckt', s.seen[0][x.id]); t('Normal: danach der Nächste', s.turn === 1);
+  const s2 = game(3, { level: 'normal' }); const [y] = give(s2, 0, song(1999, 'pop')); t('Normal: es zählt jeder Grund, der stimmt (Genre, obwohl Jahrzehnt vermutet)', E.play(s2, 0, y.id, 'dec').ok); }
+// offene +2 / Pause: Song (auch passender) wird abgelehnt, Strafe bleibt beim selben Spieler
+{ const s = game(3, { level: 'normal' }); const [a] = give(s, 0, act('plus2', 1980)); E.play(s, 0, a.id); const [b] = give(s, 1, song(1985, 'pop'));
+  const n = s.players[1].hand.length; const r = E.play(s, 1, b.id, 'auto');
+  t('+2 offen: Song abgelehnt', r.invalid && s.players[1].hand.length === n && s.pendingDraw === 2 && s.turn === 1);
+  const s2 = game(3, { level: 'normal', rules: { pauseCounter: true } }); const [c] = give(s2, 0, act('pause', 1980)); E.play(s2, 0, c.id); const [d] = give(s2, 1, song(1985, 'pop'));
+  t('Pause offen: Song abgelehnt', E.play(s2, 1, d.id, 'auto').invalid && s2.pendingSkip && s2.turn === 1); }
 // Aktion, die nicht passt: abgelehnt
 { const s = game(); const [x] = give(s, 0, act('pause', 2010)); t('nicht passende Aktion abgelehnt', E.play(s, 0, x.id).invalid && s.turn === 0); }
 // Pause (3 Spieler): der Nächste setzt aus
